@@ -206,6 +206,20 @@ main{padding:24px 28px 120px;max-width:640px;width:100%;margin:0 auto}
 .goal-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .goal-row button{border:2px solid var(--line);border-radius:12px;padding:8px 14px;font-weight:900;background:#fff}
 .goal-row button.on{border-color:var(--pri);background:var(--pri-l);color:var(--pri)}
+.pro-badge{background:linear-gradient(135deg,#ffcf3f,#ff9f1a);color:#fff;font-weight:900;font-size:12px;letter-spacing:1px;padding:4px 8px;border-radius:8px;box-shadow:0 2px 0 #d97f00;font-family:Nunito,sans-serif;vertical-align:middle}
+.pro-badge.big{font-size:20px;padding:4px 12px;border-radius:12px}
+.pro-card{background:linear-gradient(135deg,#fff6db,#ffe9c2);border-color:#ffd88a}
+.btn.pro-btn{background:linear-gradient(135deg,#ffcf3f,#ff9f1a);color:#fff;box-shadow:0 4px 0 #d97f00}
+.btn.pro-btn.big{font-size:19px;padding:16px 30px;margin-top:6px}
+.pro-hero{text-align:center;background:linear-gradient(160deg,#2e2a5c,#7c5cff);color:#fff;border-radius:26px;padding:26px 20px 30px}
+.pro-hero h1{font-size:32px;margin-top:6px}
+.pro-sub{font-weight:800;opacity:.9;font-size:18px}
+.pro-price{font-family:'Baloo 2',sans-serif;font-size:58px;font-weight:800;color:#ffcf3f;line-height:1;margin:14px 0 10px}
+.pro-price small{display:block;font-family:Nunito;font-size:14px;color:#fff;opacity:.8;font-weight:800}
+.pro-feats{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.pro-feat{display:flex;gap:14px;align-items:center;border:2px solid #ffd88a;background:#fffaf0;border-radius:18px;padding:14px 16px}
+.pro-feat span{font-size:32px}.pro-feat b{font-size:18px}.pro-feat p{color:var(--muted);font-weight:700}
+.pro-feat em{margin-left:auto;color:var(--ok);font-style:normal;font-weight:900;font-size:22px}
 .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;z-index:200;animation:pop .2s}
 .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:60;pointer-events:none;animation:fall linear forwards;border-radius:2px}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
@@ -362,6 +376,9 @@ function learnedSet(){return state.learned[pkey()]||(state.learned[pkey()]=[]);}
 const NODES=[];UNITS.forEach((u,ui)=>{for(let l=0;l<5;l++)NODES.push(ui+'-'+l);});
 function curIndex(){const d=prog().done;const i=NODES.findIndex(k=>!d[k]);return i<0?NODES.length:i;}
 const MAXH=5,REFILL=30;
+// PRO: paste your Stripe Payment Link here (set its after-payment redirect to this site with ?pro=${PRO_CODE}).
+const PRO_PRICE='$100',PRO_LINK='',PRO_CODE='ll-pro-unlocked';
+const H=()=>state.pro?'∞':state.hearts;
 // Hearts only come back at the start of a new day (or by paying gems).
 function tickHearts(){
   if(state.heartsDay!==dayKey()){state.heartsDay=dayKey();state.hearts=MAXH;save();}
@@ -473,14 +490,14 @@ const LOGO=`<svg viewBox="0 0 40 40"><rect x="2" y="4" width="28" height="22" rx
 
 /* ================= SHELL ================= */
 let page='learn';
-const NAV=[['learn','🏠','Learn'],['words','📖','Words'],['chars','🐾','Characters'],['profile','👤','Profile']];
+const NAV=[['learn','🏠','Learn'],['words','📖','Words'],['chars','🐾','Characters'],['profile','👤','Profile'],['pro','⭐','Pro']];
 function navHTML(){return NAV.map(([k,i,t])=>`<button class="nav-btn ${page===k?'on':''}" data-nav="${k}"><span>${i}</span><b>${t}</b></button>`).join('');}
 function statsHTML(){
   tickHearts();
   return `<button class="flagbtn" data-act="course" title="Change course">${flag(C(),32)}</button>
   <span class="stat fire" title="Day streak">🔥 ${state.streak}</span>
   <span class="stat gem" title="Gems">💎 ${state.gems}</span>
-  <span class="stat heart" title="Hearts">❤️ ${state.hearts}</span>`;
+  <span class="stat heart" title="Hearts">❤️ ${H()}</span>${state.pro?'<span class="pro-badge">PRO</span>':''}`;
 }
 function renderShell(){
   $('#side').innerHTML=`<div class="logo">${LOGO}<b>language learning</b></div>${navHTML()}
@@ -496,12 +513,12 @@ function renderRight(){
   $('#right').innerHTML=`<div class="topstats">${statsHTML()}</div>
   <div class="card"><h3>Daily goal</h3><div style="display:flex;align-items:center;gap:12px"><span style="font-size:30px">⚡</span><div style="flex:1"><div class="prog"><div style="width:${pct}%"></div></div><small class="muted" style="font-weight:800">${state.todayXp} / ${state.goal} XP today</small></div></div></div>
   <div class="card" style="text-align:center;cursor:pointer" data-act="hello"><div style="width:130px;margin:0 auto">${mascot(g,'idle')}</div><h3 style="margin:4px 0 2px">${ch.name} the ${ch.kind.toLowerCase()}</h3><p class="muted" style="font-weight:700">${ch.hi}</p><p style="font-weight:900;color:var(--pri);margin-top:8px">Tap to hear “${esc(wd(0,C()).t)}”</p></div>
-  <div class="card"><h3>❤️ Hearts</h3><p class="muted" style="font-weight:700">${state.hearts} / ${MAXH} · ${heartLine}</p>${state.hearts<MAXH?`<button class="btn ghost" style="margin-top:10px;width:100%" data-act="refill">Refill for ${REFILL} 💎</button>`:''}</div>`;
+  ${state.pro?`<div class="card pro-card"><h3>⭐ Pro member</h3><p style="font-weight:800">❤️ Infinity hearts — make all the mistakes you want!</p></div>`:`<div class="card pro-card" style="cursor:pointer" data-nav="pro"><h3>⭐ Get Pro</h3><p style="font-weight:800">Infinity hearts for ${PRO_PRICE}</p></div>`}<div class="card ${state.pro?'hidden':''}"><h3>❤️ Hearts</h3><p class="muted" style="font-weight:700">${state.hearts} / ${MAXH} · ${heartLine}</p>${state.hearts<MAXH?`<button class="btn ghost" style="margin-top:10px;width:100%" data-act="refill">Refill for ${REFILL} 💎</button>`:''}</div>`;
 }
 function render(){
   if(!state.course){renderShell0();courseModal(true);return;}
   checkDay();renderShell();
-  ({learn:renderLearn,words:renderWords,chars:renderChars,profile:renderProfile})[page]();
+  ({learn:renderLearn,words:renderWords,chars:renderChars,profile:renderProfile,pro:renderPro})[page]();
 }
 function renderShell0(){$('#side').innerHTML=`<div class="logo">${LOGO}<b>language learning</b></div>`;}
 
@@ -560,6 +577,14 @@ function renderProfile(){
   $('#main').innerHTML=h;
 }
 
+function renderPro(){
+  const feats=[['❤️','Infinity hearts','Never run out — keep learning as long as you like.'],['⭐','PRO badge','Show off your gold badge next to your stats.'],['🚀','No waiting','No more waiting until tomorrow or spending gems on hearts.']];
+  $('#main').innerHTML=`<div class="pro-hero"><div class="chars-row">${CHAR_IDS.map(id=>mascot(id,'happy')).join('')}</div>
+  <h1>language learning <span class="pro-badge big">PRO</span></h1>
+  ${state.pro?`<p class="pro-sub">You're a Pro member! Enjoy infinity hearts. 🎉</p>`:`<p class="pro-sub">Learn without limits</p><div class="pro-price">${PRO_PRICE}<small>one-time</small></div><button class="btn pro-btn big" data-act="buypro">⭐ Get Pro for ${PRO_PRICE}</button>`}</div>
+  <div class="pro-feats">${feats.map(([i,t,d])=>`<div class="pro-feat"><span>${i}</span><div><b>${t}</b><p>${d}</p></div>${state.pro?'<em>✔</em>':''}</div>`).join('')}</div>`;
+}
+
 /* ================= MODALS ================= */
 function modal(html,closable=true){const m=$('#modal');m.innerHTML=`<div class="mbox">${html}</div>`;m.classList.remove('hidden');m.onclick=e=>{if(closable&&e.target===m)closeModal();};}
 function closeModal(){$('#modal').classList.add('hidden');}
@@ -581,7 +606,7 @@ function setCourse(l,helper){
 }
 function outOfHearts(midLesson){
   modal(`<div style="width:150px;margin:0 auto">${mascot(guide(),'sad')}</div><h2>You ran out of hearts!</h2><p class="muted" style="font-weight:700;margin:8px 0 18px">Pay ${REFILL} gems to refill all your hearts now, or wait until tomorrow — your hearts refill every new day.</p>
-  <div style="display:flex;flex-direction:column;gap:12px"><button class="btn primary" data-act="refill2" ${state.gems<REFILL?'disabled':''}>Refill hearts · ${REFILL} 💎 (you have ${state.gems})</button><button class="btn ghost" data-act="${midLesson?'quitnow':'close'}">${midLesson?'End lesson':'OK'}</button></div>`,false);
+  <div style="display:flex;flex-direction:column;gap:12px"><button class="btn primary" data-act="refill2" ${state.gems<REFILL?'disabled':''}>Refill hearts · ${REFILL} 💎 (you have ${state.gems})</button><button class="btn pro-btn" data-act="gopro">⭐ Get Pro · ∞ hearts</button><button class="btn ghost" data-act="${midLesson?'quitnow':'close'}">${midLesson?'End lesson':'OK'}</button></div>`,false);
 }
 function refill(){if(state.gems<REFILL){toast('Not enough gems — come back tomorrow for new hearts!');return false;}state.gems-=REFILL;state.hearts=MAXH;save();sfx.win();return true;}
 
@@ -604,7 +629,7 @@ function buildLesson(u,l){
   return TEMPLATES[l].map(t=>t==='match'?{type:t,words:shuffle(words.slice()).slice(0,5)}:(t==='build'||t==='buildRev')?{type:t,s:ns()}:{type:t,w:nw(),pool:words});
 }
 function startLesson(u,l){
-  tickHearts();if(state.hearts<=0){outOfHearts(false);return;}
+  tickHearts();if(!state.pro&&state.hearts<=0){outOfHearts(false);return;}
   const raw=buildLesson(u,l),known=new Set(learnedSet()),items=[];
   // Before a word is quizzed for the first time, show a card that teaches it.
   raw.forEach(it=>{
@@ -622,7 +647,7 @@ function setMood(m){const e=$('#lchar');if(e)e.innerHTML=mascot(guide(),m);}
 function wordLabel(i,l){const w=wd(i,l);return `${esc(w.t)}${w.r?`<span class="rom">${esc(w.r)}</span>`:''}`;}
 function renderItem(){
   const it=L.queue[L.pos],c=C(),b=B();L.ans=null;L.checked=false;
-  $('#lh').textContent=state.hearts;$('#lbar').style.width=(L.correct/L.total*100)+'%';
+  $('#lh').textContent=H();$('#lbar').style.width=(L.correct/L.total*100)+'%';
   const foot=$('#lfoot');foot.className='lfoot';$('#fb').innerHTML='';
   const btn=$('#lcheck');btn.textContent='Check';btn.disabled=true;btn.className='btn primary';
   let h='';
@@ -719,7 +744,7 @@ function showResult(ok,it){
     if(it.w!=null&&['pick','listen','type'].includes(it.type))say(wd(it.w,C()).t,C());
   }else{
     sfx.bad();setMood('sad');foot.className='lfoot bad';L.mistakes++;
-   state.hearts=Math.max(0,state.hearts-1);save();$('#lh').textContent=state.hearts;
+   if(!state.pro)state.hearts=Math.max(0,state.hearts-1);save();$('#lh').textContent=H();
     $('#fb').innerHTML=`<div class="ic">❌</div><div><h3>${esc(pick(ch.sad))}</h3><div>Correct answer: <b>${esc(answerText(it))}</b></div></div>`;
     btn.className='btn badb';
   }
@@ -730,7 +755,7 @@ function next(){
   if(L.lastOk)L.correct++;
   else{const copy=Object.assign({},it);delete copy.tiles;delete copy.opts;delete copy.left;delete copy.right;L.queue.push(copy);}
   L.pos++;
-  if(state.hearts<=0&&!L.lastOk){outOfHearts(true);return;}
+  if(!state.pro&&state.hearts<=0&&!L.lastOk){outOfHearts(true);return;}
   if(L.correct>=L.total||L.pos>=L.queue.length){finishLesson();return;}
   renderItem();
 }
@@ -777,6 +802,8 @@ document.addEventListener('click',e=>{
     case 'hello':say(wd(0,C()).t,C());return;
     case 'refill':if(refill()){toast('❤️ Hearts refilled!');render();}return;
     case 'refill2':if(refill()){closeModal();if(L)$('#lh').textContent=state.hearts,(L.pos<L.queue.length?renderItem():finishLesson());else render();}return;
+    case 'gopro':closeModal();if(L)closeLesson();page='pro';render();window.scrollTo(0,0);return;
+    case 'buypro':if(PRO_LINK){location.href=PRO_LINK;}else{toast('Payments are not set up yet — check back soon!');}return;
     case 'quitnow':closeModal();closeLesson();return;
     case 'close':closeModal();render();return;
     case 'reset':if(confirm('Reset ALL progress, XP and gems? This cannot be undone.')){store.clear();state=Object.assign({},DEF);render();}return;
@@ -814,6 +841,8 @@ document.addEventListener('keydown',e=>{
   const it=L.queue[L.pos];
   if(!L.checked&&it&&['toBase','listen','pick'].includes(it.type)&&/^[1-4]$/.test(e.key)){const o=document.querySelectorAll('#lbody .opt')[+e.key-1];if(o)o.click();}
 });
+// Returning from a completed Pro payment unlocks Pro on this device.
+(()=>{const q=new URLSearchParams(location.search);if(q.get('pro')===PRO_CODE){state.pro=true;save();history.replaceState(null,'',location.pathname);setTimeout(()=>{toast('⭐ Welcome to Pro! Infinity hearts unlocked.');confetti();sfx.win();},400);}})();
 setInterval(()=>{if(!L&&state.course){const h=state.hearts;tickHearts();if(h!==state.hearts)render();}},30000);
 render();
 </script>
