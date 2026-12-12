@@ -230,6 +230,21 @@ main{padding:24px 28px 120px;max-width:640px;width:100%;margin:0 auto}
 .plan-max .plan-opt{background:linear-gradient(135deg,#9b7bff,#5b3fe0);box-shadow:0 4px 0 #3d2aa8}
 .plan-opt small{font-weight:900;letter-spacing:.5px;opacity:.9}.plan-opt b{font-size:20px;font-weight:900}
 .plan-opt:active{transform:translateY(3px);box-shadow:none}
+.auth-box{max-width:440px;margin:0 auto;text-align:center}
+.auth-box h1{font-size:32px;margin-top:4px}
+.auth-box .chars-row .mascot{width:84px}
+.auth-tabs{display:flex;background:#efeaf8;border-radius:14px;padding:4px;margin-bottom:16px}
+.auth-tabs button{flex:1;padding:10px;border-radius:11px;font-weight:900;color:var(--muted)}
+.auth-tabs button.on{background:#fff;color:var(--pri);box-shadow:0 2px 0 var(--line)}
+#authForm{display:flex;flex-direction:column;gap:12px;text-align:left}
+#authForm label{font-weight:900;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+#authForm input{border:2px solid var(--line);border-radius:14px;background:#faf8fe;padding:13px 14px;font-size:17px;font-family:inherit;font-weight:700;color:var(--ink);outline:none}
+#authForm input:focus{border-color:#b8a6ff;background:#fff}
+.auth-err{color:var(--bad-d);font-weight:800;min-height:20px;margin:0}
+.auth-switch{margin-top:14px;font-weight:800;color:var(--muted)}
+.auth-switch a,.link{color:var(--pri);cursor:pointer;text-decoration:underline}
+.auth-note{margin-top:12px;font-weight:800;color:var(--muted);font-size:14px}
+.auth-cta{background:linear-gradient(135deg,#f3efff,#e9e2ff);border-color:#d6caff}
 .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;z-index:200;animation:pop .2s}
 .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:60;pointer-events:none;animation:fall linear forwards;border-radius:2px}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
@@ -376,7 +391,7 @@ const KEY='language-learning-v1';
 const DEF={course:null,helper:'es',prog:{},xp:0,gems:50,hearts:5,heartsDay:null,streak:0,lastDay:null,todayXp:0,today:null,goal:20,sound:true,learned:{}};
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}},set(v){try{localStorage.setItem(KEY,v);}catch(e){}},clear(){try{localStorage.removeItem(KEY);}catch(e){}}};
 let state=Object.assign({},DEF,store.get());
-function save(){store.set(JSON.stringify(state));}
+function save(){store.set(JSON.stringify(state));if(typeof syncLater==='function'&&typeof session!=='undefined')syncLater();}
 const C=()=>state.course;
 const B=()=>state.course==='en'?state.helper:'en';
 const guide=()=>LANGS[C()].guide;
@@ -515,8 +530,8 @@ const LOGO=`<svg viewBox="0 0 40 40"><rect x="2" y="4" width="28" height="22" rx
 
 /* ================= SHELL ================= */
 let page='learn';
-const NAV=[['learn','🏠','Learn'],['words','📖','Words'],['chars','🐾','Characters'],['profile','👤','Profile'],['pro','⭐','Pro']];
-function navHTML(){return NAV.map(([k,i,t])=>`<button class="nav-btn ${page===k?'on':''}" data-nav="${k}"><span>${i}</span><b>${t}</b></button>`).join('');}
+const NAV=[['learn','🏠','Learn'],['words','📖','Words'],['chars','🐾','Characters'],['profile','👤','Profile'],['pro','⭐','Pro'],['account','🔐','Log in']];
+function navHTML(){return NAV.map(([k,i,t])=>k==='account'&&session?[k,'😊',session.name]:[k,i,t]).map(([k,i,t])=>`<button class="nav-btn ${page===k?'on':''}" data-nav="${k}"><span>${i}</span><b>${t}</b></button>`).join('');}
 function statsHTML(){
   tickHearts();
   return `<button class="flagbtn" data-act="course" title="Change course">${flag(C(),32)}</button>
@@ -536,14 +551,14 @@ function renderRight(){
   let heartLine='Hearts are full!';
   if(state.hearts<MAXH)heartLine=state.hearts?'Lost hearts come back tomorrow':'Out of hearts! Refill with gems or come back tomorrow';
   $('#right').innerHTML=`<div class="topstats">${statsHTML()}</div>
-  <div class="card"><h3>Daily goal</h3><div style="display:flex;align-items:center;gap:12px"><span style="font-size:30px">⚡</span><div style="flex:1"><div class="prog"><div style="width:${pct}%"></div></div><small class="muted" style="font-weight:800">${state.todayXp} / ${state.goal} XP today</small></div></div></div>
+  ${session?'':`<div class="card auth-cta"><h3>Create a profile</h3><p class="muted" style="font-weight:700">Save your progress and keep your streak!</p><button class="btn primary" style="width:100%;margin-top:10px" data-act="gosignup">Sign up</button><button class="btn ghost" style="width:100%;margin-top:10px" data-act="gologin">Log in</button></div>`}<div class="card"><h3>Daily goal</h3><div style="display:flex;align-items:center;gap:12px"><span style="font-size:30px">⚡</span><div style="flex:1"><div class="prog"><div style="width:${pct}%"></div></div><small class="muted" style="font-weight:800">${state.todayXp} / ${state.goal} XP today</small></div></div></div>
   <div class="card" style="text-align:center;cursor:pointer" data-act="hello"><div style="width:130px;margin:0 auto">${mascot(g,'idle')}</div><h3 style="margin:4px 0 2px">${ch.name} the ${ch.kind.toLowerCase()}</h3><p class="muted" style="font-weight:700">${ch.hi}</p><p style="font-weight:900;color:var(--pri);margin-top:8px">Tap to hear “${esc(wd(0,C()).t)}”</p></div>
   ${isPro()?`<div class="card pro-card" style="cursor:pointer" data-nav="pro"><h3>${PLANS[tier()].icon} ${PLANS[tier()].name} member</h3><p style="font-weight:800">❤️ Infinity hearts${isMax()?' · 💎 infinity gems · ⚡ 2× XP':''}</p><p class="muted" style="font-weight:800">${planLeft()}</p></div>`:`<div class="card pro-card" style="cursor:pointer" data-nav="pro"><h3>⭐ Get Pro or 💎 Max</h3><p style="font-weight:800">Infinity hearts from $100 a day</p></div>`}<div class="card ${isPro()?'hidden':''}"><h3>❤️ Hearts</h3><p class="muted" style="font-weight:700">${state.hearts} / ${MAXH} · ${heartLine}</p>${state.hearts<MAXH?`<button class="btn ghost" style="margin-top:10px;width:100%" data-act="refill">Refill for ${REFILL} 💎</button>`:''}</div>`;
 }
 function render(){
-  if(!state.course){renderShell0();courseModal(true);return;}
+  if(!state.course){renderShell0();if(page==='account'){renderAccount();return;}courseModal(true);return;}
   checkDay();renderShell();
-  ({learn:renderLearn,words:renderWords,chars:renderChars,profile:renderProfile,pro:renderPro})[page]();
+  ({learn:renderLearn,words:renderWords,chars:renderChars,profile:renderProfile,pro:renderPro,account:renderAccount})[page]();
 }
 function renderShell0(){$('#side').innerHTML=`<div class="logo">${LOGO}<b>language learning</b></div>`;}
 
@@ -619,7 +634,7 @@ function toast(t){const d=document.createElement('div');d.className='toast';d.te
 function courseModal(first){
   modal(`<h2>${first?'Welcome to language learning!':'Choose a course'}</h2>
   <div class="chars-row">${CHAR_IDS.map(id=>mascot(id,first?'happy':'idle')).join('')}</div>
-  <p class="muted" style="font-weight:700">${first?'Pepper, Bao, Kiki and Bolt will help you learn. ':''}What do you want to learn?</p>
+  <p class="muted" style="font-weight:700">${first?'Pepper, Bao, Kiki and Bolt will help you learn. ':''}What do you want to learn?</p>${first&&!session?'<p style="font-weight:800;margin-top:6px">Already have an account? <a class="link" data-act="gologin">Log in</a></p>':''}
   <div class="lang-grid">${LORDER.map(l=>`<button class="lang-card ${l===state.course?'sel':''}" data-lang="${l}">${flag(l,56)}<b>${LANGS[l].name}</b><small>${LANGS[l].native}</small></button>`).join('')}</div>`,!first);
 }
 function helperModal(){
@@ -627,7 +642,7 @@ function helperModal(){
   <div class="lang-grid">${LORDER.filter(l=>l!=='en').map(l=>`<button class="lang-card ${state.helper===l&&C()==='en'?'sel':''}" data-helper="${l}">${flag(l,56)}<b>${LANGS[l].native}</b><small>${LANGS[l].name}</small></button>`).join('')}</div>
   <button class="btn ghost" style="margin-top:16px" data-act="course">← Back</button>`,!!state.course);
 }
-function setCourse(l,helper){
+function setCourse(l,helper){track('picked course',LANGS[l].name+(helper?' from '+LANGS[helper].name:''));
   state.course=l;if(helper)state.helper=helper;save();closeModal();page='learn';renderLearn.scrolled=0;render();
   const g=CHARS[guide()];toast(`${g.name}: ${g.hi}`);
 }
@@ -794,6 +809,7 @@ function finishLesson(){
   if(state.lastDay!==dayKey()){state.streak=state.lastDay===yesterday()?state.streak+1:1;state.lastDay=dayKey();}
   const ls=learnedSet();L.learned.forEach(w=>{if(!ls.includes(w))ls.push(w);});
   save();
+  track('finished lesson',`${UNITS[u].title} ${l===4?'review':'lesson '+(l+1)}`);
   $('#lbar').style.width='100%';
   const acc=Math.round(L.total/(L.total+L.mistakes)*100);
   const g=guide(),friend=pick(CHAR_IDS.filter(x=>x!==g));
@@ -807,14 +823,111 @@ function finishLesson(){
 function closeLesson(){if(speechSynthesis)speechSynthesis.cancel();L=null;$('#lesson').classList.add('hidden');document.body.style.overflow='';render();}
 function confetti(){const cols=['#7c5cff','#ffb020','#2ec27e','#3ab7ff','#ff5a8a'];for(let i=0;i<70;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'vw';d.style.background=pick(cols);d.style.animationDuration=(1.8+Math.random()*1.8)+'s';d.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4500);}}
 
+/* ================= ACCOUNTS ================= */
+// With the server online, accounts live on the server (progress syncs across devices).
+// Until then, accounts are kept on this device only (passwords stored hashed, never as plain text).
+var session=null;try{session=JSON.parse(localStorage.getItem('ll-session')||'null');}catch(e){}
+let authTab='signup',authErr='',authBusy=false;
+const online=()=>!!SERVER_URL;
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+const localAcc={get(){try{return JSON.parse(localStorage.getItem('ll-accounts')||'{}');}catch(e){return {};}},set(a){try{localStorage.setItem('ll-accounts',JSON.stringify(a));}catch(e){}}};
+async function api(path,body,token){
+  const r=await fetch(SERVER_URL+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'Something went wrong');e.status=r.status;throw e;}return d;
+}
+const USER_RE=/^[a-zA-Z0-9_.-]{3,20}$/;
+const Auth={
+  async signup(name,username,password){
+    if(!USER_RE.test(username))throw new Error('Username must be 3–20 letters, numbers, _ . or -');
+    if(password.length<6)throw new Error('Password must be at least 6 characters');
+    if(online())return api('/api/signup',{name,username,password,progress:state});
+    const a=localAcc.get(),k=username.toLowerCase();if(a[k])throw new Error('That username is taken');
+    const salt=crypto.getRandomValues(new Uint32Array(4)).join('-');
+    a[k]={username,name:name||username,salt,hash:await sha(salt+':'+password),progress:state};localAcc.set(a);
+    return {token:'local',user:{username,name:name||username,progress:null}};
+  },
+  async login(username,password){
+    if(online())return api('/api/login',{username,password});
+    const u=localAcc.get()[username.toLowerCase()];
+    if(!u||await sha(u.salt+':'+password)!==u.hash)throw new Error('Wrong username or password');
+    return {token:'local',user:{username:u.username,name:u.name,progress:u.progress}};
+  },
+  async push(){
+    if(!session)return;
+    if(session.token==='local'){const a=localAcc.get(),k=session.username.toLowerCase();if(a[k]){a[k].progress=state;localAcc.set(a);}return;}
+    if(online())await api('/api/progress',{progress:state},session.token);
+  },
+};
+let syncT=null;
+function syncLater(){if(!session)return;clearTimeout(syncT);syncT=setTimeout(()=>Auth.push().catch(()=>{}),1200);}
+function startSession(res,isNew){
+  session={token:res.token,username:res.user.username,name:res.user.name};
+  try{localStorage.setItem('ll-session',JSON.stringify(session));}catch(e){}
+  // Logging in loads the account's saved progress; signing up keeps the progress you already made.
+  if(!isNew&&res.user.progress)state=Object.assign({},DEF,res.user.progress);
+  save();Auth.push().catch(()=>{});
+  track(isNew?'signed up':'logged in');
+}
+function logout(){
+  if(session&&session.token!=='local'&&online())api('/api/logout',{},session.token).catch(()=>{});
+  Auth.push().catch(()=>{});track('logged out');
+  session=null;try{localStorage.removeItem('ll-session');}catch(e){}
+  state=Object.assign({},DEF);save();page='learn';render();toast('You are logged out. See you soon! 👋');
+}
+async function submitAuth(e){
+  e.preventDefault();if(authBusy)return;
+  const f=e.target,v=n=>(f.elements[n]?f.elements[n].value:'').trim();
+  authErr='';authBusy=true;renderAuthMsg();
+  try{
+    if(authTab==='signup'){
+      if(f.elements.password.value!==f.elements.password2.value)throw new Error("Passwords don't match");
+      startSession(await Auth.signup(v('name'),v('username'),f.elements.password.value),true);
+      toast(`🎉 Welcome, ${session.name}!`);sfx.win();confetti();
+    }else{
+      startSession(await Auth.login(v('username'),f.elements.password.value),false);
+      toast(`👋 Welcome back, ${session.name}!`);sfx.win();
+    }
+    authBusy=false;page='learn';renderLearn.scrolled=0;render();
+    if(!state.course)courseModal(true);
+  }catch(err){authBusy=false;authErr=err.message==='Failed to fetch'?"Can't reach the server — check your internet.":err.message;renderAuthMsg();sfx.bad();}
+}
+function renderAuthMsg(){const m=$('#authMsg');if(m)m.textContent=authErr;const b=$('#authBtn');if(b){b.disabled=authBusy;b.textContent=authBusy?'Please wait…':(authTab==='signup'?'Create account':'Log in');}}
+function renderAccount(){
+  if(session){
+    $('#main').innerHTML=`<div class="auth-box"><div style="width:150px;margin:0 auto">${mascot(C()?guide():'bao','happy')}</div>
+      <h1>Hi, ${esc(session.name)}!</h1><p class="muted" style="font-weight:800">@${esc(session.username)}</p>
+      <p class="auth-note">${session.token==='local'?'💾 Your progress is saved on this device.':'☁️ Your progress is saved to your account — log in on any device.'}</p>
+      <div class="pstats"><div class="pstat"><span>⚡</span><div><b>${state.xp}</b><small>Total XP</small></div></div><div class="pstat"><span>🔥</span><div><b>${state.streak}</b><small>Day streak</small></div></div></div>
+      <button class="btn ghost" style="width:100%" data-act="logout">Log out</button></div>`;
+    return;
+  }
+  const up=authTab==='signup';
+  $('#main').innerHTML=`<div class="auth-box"><div class="chars-row">${CHAR_IDS.map(id=>mascot(id,up?'happy':'idle')).join('')}</div>
+    <h1>${up?'Create your profile':'Welcome back!'}</h1>
+    <p class="muted" style="font-weight:800;margin-bottom:14px">${up?'Save your progress, streak and XP.':'Log in to continue where you left off.'}</p>
+    <div class="auth-tabs"><button class="${up?'on':''}" data-auth="signup">Sign up</button><button class="${up?'':'on'}" data-auth="login">Log in</button></div>
+    <form id="authForm" autocomplete="on">
+      ${up?'<label>Name<input name="name" maxlength="40" placeholder="What should we call you?" autocomplete="nickname"></label>':''}
+      <label>Username<input name="username" required maxlength="20" placeholder="e.g. word_wizard" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+      <label>Password<input name="password" type="password" required minlength="6" placeholder="At least 6 characters" autocomplete="${up?'new-password':'current-password'}"></label>
+      ${up?'<label>Confirm password<input name="password2" type="password" required minlength="6" placeholder="Type it again" autocomplete="new-password"></label>':''}
+      <p class="auth-err" id="authMsg"></p>
+      <button class="btn primary" id="authBtn" style="width:100%">${up?'Create account':'Log in'}</button>
+    </form>
+    <p class="auth-switch">${up?'Already have an account? <a data-auth="login">Log in</a>':'New here? <a data-auth="signup">Create an account</a>'}</p>
+    ${online()?'':'<p class="auth-note">💾 Accounts are saved on this device for now.</p>'}</div>`;
+  $('#authForm').onsubmit=submitAuth;renderAuthMsg();
+}
+
 /* ================= EVENTS ================= */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button,[data-act],[data-char],[data-cc]');if(!t)return;
+  const t=e.target.closest('button,[data-act],[data-char],[data-cc],[data-auth]');if(!t)return;
   const ds=t.dataset;
   if(ds.say!=null){say(ds.say,(L&&L.queue[L.pos]&&L.queue[L.pos].type==='buildRev')?C():C(),!!ds.slow);return;}
   if(ds.nav){page=ds.nav;renderLearn.scrolled=0;render();window.scrollTo(0,0);return;}
   if(ds.lang){if(ds.lang==='en')helperModal();else setCourse(ds.lang);return;}
   if(ds.helper){setCourse('en',ds.helper);return;}
+  if(ds.auth){authTab=ds.auth;authErr='';renderAccount();return;}
   if(ds.goal){state.goal=+ds.goal;save();render();return;}
   if(ds.char){const ch=CHARS[ds.char];toast(`${ch.name}: ${pick(ch.cheer)}`);sfx.tap();return;}
   if(ds.cc){const ch=CHARS[ds.cc];const ln=t.querySelector('.line');ln.textContent=ch.hi;ln.classList.add('show');t.querySelector('.mascot').outerHTML=mascot(ds.cc,'happy');sfx.pair();
@@ -825,12 +938,14 @@ document.addEventListener('click',e=>{
   }
   switch(ds.act){
     case 'course':courseModal(false);return;
+    case 'gosignup':case 'gologin':closeModal();authTab=ds.act==='gosignup'?'signup':'login';authErr='';page='account';render();window.scrollTo(0,0);return;
+    case 'logout':logout();return;
     case 'sound':state.sound=!state.sound;save();render();return;
     case 'hello':say(wd(0,C()).t,C());return;
     case 'refill':if(refill()){toast('❤️ Hearts refilled!');render();}return;
     case 'refill2':if(refill()){closeModal();if(L)$('#lh').textContent=state.hearts,(L.pos<L.queue.length?renderItem():finishLesson());else render();}return;
     case 'gopro':closeModal();if(L)closeLesson();page='pro';render();window.scrollTo(0,0);return;
-    case 'buy':{const k=ds.plan;if(PAY_LINKS[k]){location.href=PAY_LINKS[k];}else{toast('Payments are not set up yet — check back soon!');}return;}
+    case 'buy':{const k=ds.plan;track('clicked buy',k);if(PAY_LINKS[k]){location.href=PAY_LINKS[k];}else{toast('Payments are not set up yet — check back soon!');}return;}
     case 'quitnow':closeModal();closeLesson();return;
     case 'close':closeModal();render();return;
     case 'reset':if(confirm('Reset ALL progress, XP and gems? This cannot be undone.')){store.clear();state=Object.assign({},DEF);render();}return;
@@ -868,6 +983,16 @@ document.addEventListener('keydown',e=>{
   const it=L.queue[L.pos];
   if(!L.checked&&it&&['toBase','listen','pick'].includes(it.type)&&/^[1-4]$/.test(e.key)){const o=document.querySelectorAll('#lbody .opt')[+e.key-1];if(o)o.click();}
 });
+// ===== VISITOR TRACKING (our own server; stores no names or IP addresses) =====
+const SERVER_URL=location.hostname==='localhost'?'http://localhost:8787':'';
+function track(event,detail){
+  if(!SERVER_URL)return;
+  try{let vid=localStorage.getItem('ll-vid');if(!vid){vid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('ll-vid',vid);}
+    fetch(SERVER_URL+'/hit',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({vid,user:session?session.username:'',event,detail,page:location.pathname,ref:document.referrer||'',lang:navigator.language,course:state.course?LANGS[state.course].name:''})}).catch(()=>{});
+  }catch(e){}
+}
+track('visit');
 // Returning from a completed Pro payment unlocks Pro on this device.
 (()=>{const q=new URLSearchParams(location.search),k=q.get('plan')||'';if(q.get('unlock')===UNLOCK_CODE&&PAY_LINKS[k]!==undefined){const [t,d]=k.split('-');grantPlan(t,d);history.replaceState(null,'',location.pathname);setTimeout(()=>{toast(`${PLANS[t].icon} Welcome to ${PLANS[t].name}! Infinity hearts unlocked.`);confetti();sfx.win();},400);}})();
 setInterval(()=>{if(!L&&state.course){const h=state.hearts;tickHearts();if(h!==state.hearts)render();}},30000);
