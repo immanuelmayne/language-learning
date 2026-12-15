@@ -245,6 +245,21 @@ main{padding:24px 28px 120px;max-width:640px;width:100%;margin:0 auto}
 .auth-switch a,.link{color:var(--pri);cursor:pointer;text-decoration:underline}
 .auth-note{margin-top:12px;font-weight:800;color:var(--muted);font-size:14px}
 .auth-cta{background:linear-gradient(135deg,#f3efff,#e9e2ff);border-color:#d6caff}
+.ad-box{position:relative;text-align:center;min-height:380px;display:flex;flex-direction:column}
+.ad-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ad-tag{background:#ffb020;color:#fff;font-weight:900;font-size:11px;letter-spacing:1px;padding:3px 7px;border-radius:6px}
+.ad-bar{flex:1;height:8px;background:#eee8f8;border-radius:6px;overflow:hidden}.ad-bar>div{height:100%;background:var(--pri);width:0;transition:width .25s linear}
+#adCount{font-weight:900;color:var(--muted);font-size:14px;min-width:70px;text-align:right}
+.ad-x{font-size:20px;color:#b4adc4;font-weight:900;padding:0 4px}
+#adStage{flex:1;display:grid;place-items:center;background:linear-gradient(160deg,#2e2a5c,#7c5cff);border-radius:20px;color:#fff;padding:20px;overflow:hidden}
+.ad-scene{animation:adIn .5s ease}.ad-scene h2{font-size:30px;margin:8px 0}.ad-scene p{font-weight:800;opacity:.92;font-size:17px}
+.ad-scene .ad-big{font-size:24px;color:#ffcf3f;opacity:1;margin-bottom:12px}
+.ad-m{width:130px;margin:0 auto}.ad-row{display:flex;justify-content:center}.ad-row .mascot{width:90px}
+@keyframes adIn{from{opacity:0;transform:translateY(16px) scale(.96)}}
+.ad-foot{min-height:60px;display:flex;justify-content:center;align-items:center;padding-top:12px}
+.ad-banner{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#fff6db,#ffe9c2);border:2px solid #ffd88a;border-radius:20px;padding:12px 16px;margin:-10px 0 34px;position:relative;cursor:pointer}
+.ad-banner .ad-tag{position:absolute;top:8px;left:10px}.ad-bm{width:70px;flex-shrink:0;margin-top:10px}.ad-bt{flex:1}.ad-bt b{font-size:17px}.ad-bt p{color:var(--muted);font-weight:800;font-size:14px}
+@media (max-width:900px){.ad-banner .btn{display:none}}
 .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;z-index:200;animation:pop .2s}
 .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:60;pointer-events:none;animation:fall linear forwards;border-radius:2px}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
@@ -553,7 +568,7 @@ function renderRight(){
   $('#right').innerHTML=`<div class="topstats">${statsHTML()}</div>
   ${session?'':`<div class="card auth-cta"><h3>Create a profile</h3><p class="muted" style="font-weight:700">Save your progress and keep your streak!</p><button class="btn primary" style="width:100%;margin-top:10px" data-act="gosignup">Sign up</button><button class="btn ghost" style="width:100%;margin-top:10px" data-act="gologin">Log in</button></div>`}<div class="card"><h3>Daily goal</h3><div style="display:flex;align-items:center;gap:12px"><span style="font-size:30px">⚡</span><div style="flex:1"><div class="prog"><div style="width:${pct}%"></div></div><small class="muted" style="font-weight:800">${state.todayXp} / ${state.goal} XP today</small></div></div></div>
   <div class="card" style="text-align:center;cursor:pointer" data-act="hello"><div style="width:130px;margin:0 auto">${mascot(g,'idle')}</div><h3 style="margin:4px 0 2px">${ch.name} the ${ch.kind.toLowerCase()}</h3><p class="muted" style="font-weight:700">${ch.hi}</p><p style="font-weight:900;color:var(--pri);margin-top:8px">Tap to hear “${esc(wd(0,C()).t)}”</p></div>
-  ${isPro()?`<div class="card pro-card" style="cursor:pointer" data-nav="pro"><h3>${PLANS[tier()].icon} ${PLANS[tier()].name} member</h3><p style="font-weight:800">❤️ Infinity hearts${isMax()?' · 💎 infinity gems · ⚡ 2× XP':''}</p><p class="muted" style="font-weight:800">${planLeft()}</p></div>`:`<div class="card pro-card" style="cursor:pointer" data-nav="pro"><h3>⭐ Get Pro or 💎 Max</h3><p style="font-weight:800">Infinity hearts from $100 a day</p></div>`}<div class="card ${isPro()?'hidden':''}"><h3>❤️ Hearts</h3><p class="muted" style="font-weight:700">${state.hearts} / ${MAXH} · ${heartLine}</p>${state.hearts<MAXH?`<button class="btn ghost" style="margin-top:10px;width:100%" data-act="refill">Refill for ${REFILL} 💎</button>`:''}</div>`;
+  ${isPro()?`<div class="card pro-card" style="cursor:pointer" data-nav="pro"><h3>${PLANS[tier()].icon} ${PLANS[tier()].name} member</h3><p style="font-weight:800">❤️ Infinity hearts${isMax()?' · 💎 infinity gems · ⚡ 2× XP':''}</p><p class="muted" style="font-weight:800">${planLeft()}</p></div>`:`<div class="card pro-card" style="cursor:pointer" data-nav="pro"><h3>⭐ Get Pro or 💎 Max</h3><p style="font-weight:800">Infinity hearts from $100 a day</p></div>`}<div class="card ${isPro()?'hidden':''}"><h3>❤️ Hearts</h3><p class="muted" style="font-weight:700">${state.hearts} / ${MAXH} · ${heartLine}</p>${state.hearts<MAXH?`<button class="btn ghost" style="margin-top:10px;width:100%" data-act="refill">Refill for ${REFILL} 💎</button><button class="btn okb" style="margin-top:10px;width:100%" data-act="adheart">📺 Watch an ad · +1 ❤️</button>`:''}</div>`;
 }
 function render(){
   if(!state.course){renderShell0();if(page==='account'){renderAccount();return;}courseModal(true);return;}
@@ -578,6 +593,7 @@ function renderLearn(){
       h+=`<div class="node-wrap" style="transform:translateX(${offs[l]*sgn}px)">${cls==='current'?`<div class="start-tip">${Object.keys(d).length?'START':'START HERE'}</div>`:''}<button class="node ${cls}" data-u="${ui}" data-l="${l}" title="${l===4?'Unit review':'Lesson '+(l+1)}">${icon}</button></div>`;
     }
     h+=`<div class="path-char" data-char="${ch}" style="${sgn>0?'left:4%':'right:4%'}"><div class="say">${esc(pick(CHARS[ch].cheer))}</div>${mascot(ch,'idle')}</div></div></section>`;
+    if(!isPro()&&(ui===0||ui===3))h+=`<div class="ad-banner" data-nav="pro"><span class="ad-tag">AD</span><div class="ad-bm">${mascot(ui?'kiki':'pepper','happy')}</div><div class="ad-bt"><b>${ui?'Go MAX: ∞ gems and 2× XP!':'Never run out of hearts!'}</b><p>${ui?'language learning MAX':'Get PRO — ∞ hearts from $100/day'}</p></div><button class="btn pro-btn" data-nav="pro">${ui?'Go Max':'Get Pro'}</button></div>`;
   });
   if(cur>=NODES.length)h+=`<div class="card" style="text-align:center"><div style="width:150px;margin:0 auto">${mascot(guide(),'happy')}</div><h2>Course complete! 🎉</h2><p class="muted" style="font-weight:700">Replay any lesson to practise, or start a new language.</p></div>`;
   $('#main').innerHTML=h;
@@ -627,7 +643,41 @@ function renderPro(){
   <p class="pro-sub">${t?`You're a ${PLANS[t].name} member! ${planLeft()}. 🎉`:'Learn without limits — pick a plan'}</p></div>
   ${section('pro')}${section('max')}`;
 }
-/* ================= MODALS ================= */
+/* ================= ADS (our own ads for Pro & Max) ================= */
+// Rewarded ad: watch the whole ad to earn +1 heart. Interstitial ad: shows between lessons, skippable after 5s.
+const AD_SCENES=[
+  ()=>`<div class="ad-scene"><div class="ad-m">${mascot('bao','sad')}</div><h2>Out of hearts again? 😢</h2><p>Mistakes shouldn't stop you from learning.</p></div>`,
+  ()=>`<div class="ad-scene"><div class="ad-row">${CHAR_IDS.map(id=>mascot(id,'happy')).join('')}</div><h2>language learning <span class="pro-badge big">PRO</span></h2><p class="ad-big">❤️ ∞ Infinity hearts</p></div>`,
+  ()=>`<div class="ad-scene"><div class="ad-m">${mascot('bolt','happy')}</div><h2>Go <span class="pro-badge big max">MAX</span></h2><p class="ad-big">💎 ∞ gems · ⚡ 2× XP</p></div>`,
+  ()=>`<div class="ad-scene"><div class="ad-m">${mascot('pepper','happy')}</div><h2>Learn without limits!</h2><p class="ad-big">Pro from $100 a day</p><button class="btn pro-btn" data-act="adpro">⭐ See plans</button></div>`,
+];
+let adTimer=null;
+function showAd(rewarded,onReward){
+  clearInterval(adTimer);
+  const total=rewarded?15:8,skipAt=rewarded?total:5,per=total/AD_SCENES.length;let t=0;
+  modal(`<div class="ad-box"><div class="ad-top"><span class="ad-tag">AD</span><div class="ad-bar"><div id="adBar"></div></div><span id="adCount"></span><button class="ad-x" id="adX" data-act="adclose">✕</button></div><div id="adStage"></div><div class="ad-foot" id="adFoot"></div></div>`,false);
+  const stage=$('#adStage');let scene=-1;
+  const tick=()=>{
+    const sc=Math.min(AD_SCENES.length-1,Math.floor(t/per));
+    if(sc!==scene){scene=sc;stage.innerHTML=AD_SCENES[sc]();}
+    $('#adBar').style.width=Math.min(100,t/total*100)+'%';
+    const left=Math.ceil(total-t);
+    $('#adCount').textContent=rewarded?(left>0?`❤️ in ${left}s`:''):(t<skipAt?`Skip in ${Math.ceil(skipAt-t)}s`:'');
+    if(!rewarded&&t>=skipAt)$('#adFoot').innerHTML='<button class="btn ghost" data-act="adclose">Skip ad ›</button>';
+    if(t>=total){clearInterval(adTimer);
+      $('#adFoot').innerHTML=rewarded?'<button class="btn okb" data-act="adclaim">❤️ Claim your heart</button>':'<button class="btn primary" data-act="adclose">Continue</button>';}
+    t+=.25;
+  };
+  showAd.claim=onReward;showAd.rewarded=rewarded;tick();adTimer=setInterval(tick,250);
+  track(rewarded?'watched ad (heart)':'saw ad');
+}
+function closeAd(){clearInterval(adTimer);closeModal();}
+function watchForHeart(){
+  if(isPro()){toast('You have infinity hearts! ❤️');return;}
+  if(state.hearts>=MAXH){toast('Your hearts are already full!');return;}
+  showAd(true,()=>{state.hearts=Math.min(MAXH,state.hearts+1);save();sfx.win();toast('❤️ +1 heart!');});
+}
+
 function modal(html,closable=true){const m=$('#modal');m.innerHTML=`<div class="mbox">${html}</div>`;m.classList.remove('hidden');m.onclick=e=>{if(closable&&e.target===m)closeModal();};}
 function closeModal(){$('#modal').classList.add('hidden');}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2000);}
@@ -648,7 +698,7 @@ function setCourse(l,helper){track('picked course',LANGS[l].name+(helper?' from 
 }
 function outOfHearts(midLesson){
   modal(`<div style="width:150px;margin:0 auto">${mascot(guide(),'sad')}</div><h2>You ran out of hearts!</h2><p class="muted" style="font-weight:700;margin:8px 0 18px">Pay ${REFILL} gems to refill all your hearts now, or wait until tomorrow — your hearts refill every new day.</p>
-  <div style="display:flex;flex-direction:column;gap:12px"><button class="btn primary" data-act="refill2" ${state.gems<REFILL?'disabled':''}>Refill hearts · ${REFILL} 💎 (you have ${state.gems})</button><button class="btn pro-btn" data-act="gopro">⭐ Get Pro or Max · ∞ hearts</button><button class="btn ghost" data-act="${midLesson?'quitnow':'close'}">${midLesson?'End lesson':'OK'}</button></div>`,false);
+  <div style="display:flex;flex-direction:column;gap:12px"><button class="btn primary" data-act="refill2" ${state.gems<REFILL?'disabled':''}>Refill hearts · ${REFILL} 💎 (you have ${state.gems})</button><button class="btn okb" data-act="adheart">📺 Watch an ad · +1 ❤️</button><button class="btn pro-btn" data-act="gopro">⭐ Get Pro or Max · ∞ hearts</button><button class="btn ghost" data-act="${midLesson?'quitnow':'close'}">${midLesson?'End lesson':'OK'}</button></div>`,false);
 }
 function refill(){if(isMax()){state.hearts=MAXH;save();return true;}if(state.gems<REFILL){toast('Not enough gems — come back tomorrow for new hearts!');return false;}state.gems-=REFILL;state.hearts=MAXH;save();sfx.win();return true;}
 
@@ -820,7 +870,7 @@ function finishLesson(){
   const btn=$('#lcheck');btn.className='btn primary';btn.textContent='Continue';btn.disabled=false;L.finished=true;
   sfx.win();confetti();
 }
-function closeLesson(){if(speechSynthesis)speechSynthesis.cancel();L=null;$('#lesson').classList.add('hidden');document.body.style.overflow='';render();}
+function closeLesson(){if(speechSynthesis)speechSynthesis.cancel();const done=L&&L.finished;L=null;if(done&&!isPro()){state.lessonsSinceAd=(state.lessonsSinceAd||0)+1;if(state.lessonsSinceAd>=2){state.lessonsSinceAd=0;save();setTimeout(()=>showAd(false),300);}else save();}$('#lesson').classList.add('hidden');document.body.style.overflow='';render();}
 function confetti(){const cols=['#7c5cff','#ffb020','#2ec27e','#3ab7ff','#ff5a8a'];for(let i=0;i<70;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'vw';d.style.background=pick(cols);d.style.animationDuration=(1.8+Math.random()*1.8)+'s';d.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4500);}}
 
 /* ================= ACCOUNTS ================= */
@@ -943,6 +993,10 @@ document.addEventListener('click',e=>{
     case 'sound':state.sound=!state.sound;save();render();return;
     case 'hello':say(wd(0,C()).t,C());return;
     case 'refill':if(refill()){toast('❤️ Hearts refilled!');render();}return;
+    case 'adheart':closeModal();if(isPro()){toast('You have infinity hearts! ❤️');return;}if(state.hearts>=MAXH){toast('Your hearts are already full!');return;}showAd(true,()=>{state.hearts=Math.min(MAXH,state.hearts+1);save();sfx.win();toast('❤️ +1 heart!');if(L){$('#lh').textContent=state.hearts;L.pos<L.queue.length?renderItem():finishLesson();}else render();});return;
+    case 'adclaim':{const f=showAd.claim;closeAd();if(f)f();return;}
+    case 'adclose':closeAd();if(showAd.rewarded){if(L&&state.hearts<=0)outOfHearts(true);else if(!L)render();}return;
+    case 'adpro':closeAd();if(L)closeLesson();page='pro';render();window.scrollTo(0,0);return;
     case 'refill2':if(refill()){closeModal();if(L)$('#lh').textContent=state.hearts,(L.pos<L.queue.length?renderItem():finishLesson());else render();}return;
     case 'gopro':closeModal();if(L)closeLesson();page='pro';render();window.scrollTo(0,0);return;
     case 'buy':{const k=ds.plan;track('clicked buy',k);if(PAY_LINKS[k]){location.href=PAY_LINKS[k];}else{toast('Payments are not set up yet — check back soon!');}return;}
