@@ -260,6 +260,7 @@ main{padding:24px 28px 120px;max-width:640px;width:100%;margin:0 auto}
 .ad-banner{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#fff6db,#ffe9c2);border:2px solid #ffd88a;border-radius:20px;padding:12px 16px;margin:-10px 0 34px;position:relative;cursor:pointer}
 .ad-banner .ad-tag{position:absolute;top:8px;left:10px}.ad-bm{width:70px;flex-shrink:0;margin-top:10px}.ad-bt{flex:1}.ad-bt b{font-size:17px}.ad-bt p{color:var(--muted);font-weight:800;font-size:14px}
 @media (max-width:900px){.ad-banner .btn{display:none}}
+.auth-or{display:flex;align-items:center;gap:10px;margin:16px 0 12px;color:var(--muted);font-weight:800}.auth-or::before,.auth-or::after{content:"";flex:1;height:2px;background:var(--line)}
 .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;z-index:200;animation:pop .2s}
 .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:60;pointer-events:none;animation:fall linear forwards;border-radius:2px}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
@@ -545,7 +546,7 @@ const LOGO=`<svg viewBox="0 0 40 40"><rect x="2" y="4" width="28" height="22" rx
 
 /* ================= SHELL ================= */
 let page='learn';
-const NAV=[['learn','🏠','Learn'],['words','📖','Words'],['chars','🐾','Characters'],['profile','👤','Profile'],['pro','⭐','Pro'],['account','🔐','Log in']];
+const NAV=[['learn','🏠','Learn'],['words','📖','Words'],['chars','🐾','Characters'],['profile','👤','Profile'],['pro','⭐','Pro'],['account','🔐','Sign in']];
 function navHTML(){return NAV.map(([k,i,t])=>k==='account'&&session?[k,'😊',session.name]:[k,i,t]).map(([k,i,t])=>`<button class="nav-btn ${page===k?'on':''}" data-nav="${k}"><span>${i}</span><b>${t}</b></button>`).join('');}
 function statsHTML(){
   tickHearts();
@@ -566,11 +567,12 @@ function renderRight(){
   let heartLine='Hearts are full!';
   if(state.hearts<MAXH)heartLine=state.hearts?'Lost hearts come back tomorrow':'Out of hearts! Refill with gems or come back tomorrow';
   $('#right').innerHTML=`<div class="topstats">${statsHTML()}</div>
-  ${session?'':`<div class="card auth-cta"><h3>Create a profile</h3><p class="muted" style="font-weight:700">Save your progress and keep your streak!</p><button class="btn primary" style="width:100%;margin-top:10px" data-act="gosignup">Sign up</button><button class="btn ghost" style="width:100%;margin-top:10px" data-act="gologin">Log in</button></div>`}<div class="card"><h3>Daily goal</h3><div style="display:flex;align-items:center;gap:12px"><span style="font-size:30px">⚡</span><div style="flex:1"><div class="prog"><div style="width:${pct}%"></div></div><small class="muted" style="font-weight:800">${state.todayXp} / ${state.goal} XP today</small></div></div></div>
+  ${session?'':`<div class="card auth-cta"><h3>Create a profile</h3><p class="muted" style="font-weight:700">Save your progress and keep your streak!</p><button class="btn primary" style="width:100%;margin-top:10px" data-act="gosignup">Sign up</button><button class="btn ghost" style="width:100%;margin-top:10px" data-act="gologin">Sign in</button></div>`}<div class="card"><h3>Daily goal</h3><div style="display:flex;align-items:center;gap:12px"><span style="font-size:30px">⚡</span><div style="flex:1"><div class="prog"><div style="width:${pct}%"></div></div><small class="muted" style="font-weight:800">${state.todayXp} / ${state.goal} XP today</small></div></div></div>
   <div class="card" style="text-align:center;cursor:pointer" data-act="hello"><div style="width:130px;margin:0 auto">${mascot(g,'idle')}</div><h3 style="margin:4px 0 2px">${ch.name} the ${ch.kind.toLowerCase()}</h3><p class="muted" style="font-weight:700">${ch.hi}</p><p style="font-weight:900;color:var(--pri);margin-top:8px">Tap to hear “${esc(wd(0,C()).t)}”</p></div>
   ${isPro()?`<div class="card pro-card" style="cursor:pointer" data-nav="pro"><h3>${PLANS[tier()].icon} ${PLANS[tier()].name} member</h3><p style="font-weight:800">❤️ Infinity hearts${isMax()?' · 💎 infinity gems · ⚡ 2× XP':''}</p><p class="muted" style="font-weight:800">${planLeft()}</p></div>`:`<div class="card pro-card" style="cursor:pointer" data-nav="pro"><h3>⭐ Get Pro or 💎 Max</h3><p style="font-weight:800">Infinity hearts from $100 a day</p></div>`}<div class="card ${isPro()?'hidden':''}"><h3>❤️ Hearts</h3><p class="muted" style="font-weight:700">${state.hearts} / ${MAXH} · ${heartLine}</p>${state.hearts<MAXH?`<button class="btn ghost" style="margin-top:10px;width:100%" data-act="refill">Refill for ${REFILL} 💎</button><button class="btn okb" style="margin-top:10px;width:100%" data-act="adheart">📺 Watch an ad · +1 ❤️</button>`:''}</div>`;
 }
 function render(){
+  if(!session&&!isGuest()){page='account';renderShell0();$('#right').innerHTML='';$('#bnav').innerHTML='';$('#mtop').innerHTML='';renderAccount();return;}
   if(!state.course){renderShell0();if(page==='account'){renderAccount();return;}courseModal(true);return;}
   checkDay();renderShell();
   ({learn:renderLearn,words:renderWords,chars:renderChars,profile:renderProfile,pro:renderPro,account:renderAccount})[page]();
@@ -684,7 +686,7 @@ function toast(t){const d=document.createElement('div');d.className='toast';d.te
 function courseModal(first){
   modal(`<h2>${first?'Welcome to language learning!':'Choose a course'}</h2>
   <div class="chars-row">${CHAR_IDS.map(id=>mascot(id,first?'happy':'idle')).join('')}</div>
-  <p class="muted" style="font-weight:700">${first?'Pepper, Bao, Kiki and Bolt will help you learn. ':''}What do you want to learn?</p>${first&&!session?'<p style="font-weight:800;margin-top:6px">Already have an account? <a class="link" data-act="gologin">Log in</a></p>':''}
+  <p class="muted" style="font-weight:700">${first?'Pepper, Bao, Kiki and Bolt will help you learn. ':''}What do you want to learn?</p>${first&&!session?'<p style="font-weight:800;margin-top:6px">Already have an account? <a class="link" data-act="gologin">Sign in</a></p>':''}
   <div class="lang-grid">${LORDER.map(l=>`<button class="lang-card ${l===state.course?'sel':''}" data-lang="${l}">${flag(l,56)}<b>${LANGS[l].name}</b><small>${LANGS[l].native}</small></button>`).join('')}</div>`,!first);
 }
 function helperModal(){
@@ -877,7 +879,8 @@ function confetti(){const cols=['#7c5cff','#ffb020','#2ec27e','#3ab7ff','#ff5a8a
 // With the server online, accounts live on the server (progress syncs across devices).
 // Until then, accounts are kept on this device only (passwords stored hashed, never as plain text).
 var session=null;try{session=JSON.parse(localStorage.getItem('ll-session')||'null');}catch(e){}
-let authTab='signup',authErr='',authBusy=false;
+let authTab='login',authErr='',authBusy=false;
+const isGuest=()=>{try{return localStorage.getItem('ll-guest')==='1';}catch(e){return true;}};
 const online=()=>!!SERVER_URL;
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 const localAcc={get(){try{return JSON.parse(localStorage.getItem('ll-accounts')||'{}');}catch(e){return {};}},set(a){try{localStorage.setItem('ll-accounts',JSON.stringify(a));}catch(e){}}};
@@ -921,7 +924,7 @@ function startSession(res,isNew){
 function logout(){
   if(session&&session.token!=='local'&&online())api('/api/logout',{},session.token).catch(()=>{});
   Auth.push().catch(()=>{});track('logged out');
-  session=null;try{localStorage.removeItem('ll-session');}catch(e){}
+  session=null;try{localStorage.removeItem('ll-session');localStorage.removeItem('ll-guest');}catch(e){}authTab='login';authErr='';
   state=Object.assign({},DEF);save();page='learn';render();toast('You are logged out. See you soon! 👋');
 }
 async function submitAuth(e){
@@ -941,7 +944,7 @@ async function submitAuth(e){
     if(!state.course)courseModal(true);
   }catch(err){authBusy=false;authErr=err.message==='Failed to fetch'?"Can't reach the server — check your internet.":err.message;renderAuthMsg();sfx.bad();}
 }
-function renderAuthMsg(){const m=$('#authMsg');if(m)m.textContent=authErr;const b=$('#authBtn');if(b){b.disabled=authBusy;b.textContent=authBusy?'Please wait…':(authTab==='signup'?'Create account':'Log in');}}
+function renderAuthMsg(){const m=$('#authMsg');if(m)m.textContent=authErr;const b=$('#authBtn');if(b){b.disabled=authBusy;b.textContent=authBusy?'Please wait…':(authTab==='signup'?'Create account':'Sign in');}}
 function renderAccount(){
   if(session){
     $('#main').innerHTML=`<div class="auth-box"><div style="width:150px;margin:0 auto">${mascot(C()?guide():'bao','happy')}</div>
@@ -953,18 +956,19 @@ function renderAccount(){
   }
   const up=authTab==='signup';
   $('#main').innerHTML=`<div class="auth-box"><div class="chars-row">${CHAR_IDS.map(id=>mascot(id,up?'happy':'idle')).join('')}</div>
-    <h1>${up?'Create your profile':'Welcome back!'}</h1>
-    <p class="muted" style="font-weight:800;margin-bottom:14px">${up?'Save your progress, streak and XP.':'Log in to continue where you left off.'}</p>
-    <div class="auth-tabs"><button class="${up?'on':''}" data-auth="signup">Sign up</button><button class="${up?'':'on'}" data-auth="login">Log in</button></div>
+    <h1>${up?'Create your profile':'Sign in'}</h1>
+    <p class="muted" style="font-weight:800;margin-bottom:14px">${up?'Save your progress, streak and XP.':'Welcome back! Sign in to continue where you left off.'}</p>
+    <div class="auth-tabs"><button class="${up?'on':''}" data-auth="signup">Sign up</button><button class="${up?'':'on'}" data-auth="login">Sign in</button></div>
     <form id="authForm" autocomplete="on">
       ${up?'<label>Name<input name="name" maxlength="40" placeholder="What should we call you?" autocomplete="nickname"></label>':''}
       <label>Username<input name="username" required maxlength="20" placeholder="e.g. word_wizard" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
       <label>Password<input name="password" type="password" required minlength="6" placeholder="At least 6 characters" autocomplete="${up?'new-password':'current-password'}"></label>
       ${up?'<label>Confirm password<input name="password2" type="password" required minlength="6" placeholder="Type it again" autocomplete="new-password"></label>':''}
       <p class="auth-err" id="authMsg"></p>
-      <button class="btn primary" id="authBtn" style="width:100%">${up?'Create account':'Log in'}</button>
+      <button class="btn primary" id="authBtn" style="width:100%">${up?'Create account':'Sign in'}</button>
     </form>
-    <p class="auth-switch">${up?'Already have an account? <a data-auth="login">Log in</a>':'New here? <a data-auth="signup">Create an account</a>'}</p>
+    <p class="auth-switch">${up?'Already have an account? <a data-auth="login">Sign in</a>':'New here? <a data-auth="signup">Create an account</a>'}</p>
+    ${!session&&!isGuest()?'<div class="auth-or"><span>or</span></div><button class="btn ghost" style="width:100%" data-act="guest">Continue as guest</button><p class="auth-note">As a guest, your progress is only saved in this browser.</p>':''}
     ${online()?'':'<p class="auth-note">💾 Accounts are saved on this device for now.</p>'}</div>`;
   $('#authForm').onsubmit=submitAuth;renderAuthMsg();
 }
@@ -990,6 +994,7 @@ document.addEventListener('click',e=>{
     case 'course':courseModal(false);return;
     case 'gosignup':case 'gologin':closeModal();authTab=ds.act==='gosignup'?'signup':'login';authErr='';page='account';render();window.scrollTo(0,0);return;
     case 'logout':logout();return;
+    case 'guest':try{localStorage.setItem('ll-guest','1');}catch(e){}track('continued as guest');page='learn';renderLearn.scrolled=0;render();window.scrollTo(0,0);return;
     case 'sound':state.sound=!state.sound;save();render();return;
     case 'hello':say(wd(0,C()).t,C());return;
     case 'refill':if(refill()){toast('❤️ Hearts refilled!');render();}return;
