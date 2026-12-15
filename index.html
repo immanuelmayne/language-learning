@@ -123,7 +123,7 @@ main{padding:24px 28px 120px;max-width:640px;width:100%;margin:0 auto}
 .opt{border:2px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--line);padding:14px;font-size:18px;font-weight:800;background:#fff;display:flex;align-items:center;gap:12px;text-align:left;transition:transform .05s}
 .opt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
 .opt .k{width:30px;height:30px;border:2px solid var(--line);border-radius:9px;display:grid;place-items:center;font-size:14px;color:var(--muted);flex-shrink:0}
-.opt.pic{flex-direction:column;justify-content:center;text-align:center;padding:18px 10px 14px;gap:6px}
+.opt.pic{justify-content:flex-start;padding:18px 14px;min-height:76px}
 .opt.pic .em{font-size:64px;line-height:1.1}
 .opt .rom{font-size:13px;color:var(--muted);font-weight:700}
 .opt.sel{border-color:#b8a6ff;background:var(--pri-l);box-shadow:0 4px 0 #b8a6ff;color:var(--pri-d)}
@@ -605,7 +605,7 @@ function renderWords(){
   let h=`<h1 class="page-h">Words</h1><p class="muted" style="font-weight:700">${ls.size} of ${W.length} ${LANGS[c].name} words learned. Tap 🔊 to hear any word.</p>`;
   UNITS.forEach(u=>{
     h+=`<div class="wgroup"><h3>${u.icon} ${u.title}</h3></div><div class="wlist">`;
-    u.words.forEach(i=>{const w=wd(i,c);h+=`<div class="witem ${ls.has(i)?'':'lock'}"><span class="em">${W[i][0]}</span><div><div class="t">${esc(w.t)}</div>${w.r?`<div class="b">${esc(w.r)}</div>`:''}<div class="b">${esc(wd(i,b).t)}</div></div><button class="spk" data-say="${esc(w.t)}">🔊</button></div>`;});
+    u.words.forEach(i=>{const w=wd(i,c);h+=`<div class="witem ${ls.has(i)?'':'lock'}"><div><div class="t">${esc(w.t)}</div>${w.r?`<div class="b">${esc(w.r)}</div>`:''}<div class="b">${esc(wd(i,b).t)}</div></div><button class="spk" data-say="${esc(w.t)}">🔊</button></div>`;});
     h+='</div>';
   });
   $('#main').innerHTML=h;
@@ -747,14 +747,14 @@ function renderItem(){
     const w=wd(it.w,c);L.seen.add(it.w);L.learned.add(it.w);
     h=`<div class="tagnew">✨ NEW WORD</div><h2 class="q">Learn this word</h2>
     <div class="speak-row"><div id="lchar">${mascot(guide(),'talk')}</div><div class="bubble">Listen, then say it out loud! 🗣️</div></div>
-    <div class="learn-card"><div class="em">${W[it.w][0]}</div><div class="lw">${esc(w.t)}</div>${w.r?`<div class="lr">${esc(w.r)}</div>`:''}<div class="lm">means “${esc(wd(it.w,b).t)}”</div>
+    <div class="learn-card"><div class="lw">${esc(w.t)}</div>${w.r?`<div class="lr">${esc(w.r)}</div>`:''}<div class="lm">means “${esc(wd(it.w,b).t)}”</div>
     <div class="listen-row" style="margin:16px 0 0"><button class="spk" data-say="${esc(w.t)}">🔊</button><button class="spk slow" style="width:44px;height:44px;font-size:20px;border-radius:12px" data-say="${esc(w.t)}" data-slow="1">🐢</button></div></div>`;
     btn.textContent='Got it';btn.disabled=false;L.ans='learn';
     setTimeout(()=>say(w.t,c),300);
   }else if(it.type==='pick'){
     const fresh=!L.seen.has(it.w);L.seen.add(it.w);
     it.opts=it.opts||shuffle([it.w,...distract(it.w,it.pool)]);
-    h=`${fresh?'<div class="tagnew">✨ NEW WORD</div>':''}<h2 class="q">Which one is “${esc(wd(it.w,b).t)}”?</h2><div class="opts">${it.opts.map((o,k)=>`<button class="opt pic" data-o="${o}"><span class="em">${W[o][0]}</span>${wordLabel(o,c)}</button>`).join('')}</div>`;
+    h=`${fresh?'<div class="tagnew">✨ NEW WORD</div>':''}<h2 class="q">Which one is “${esc(wd(it.w,b).t)}”?</h2><div class="opts">${it.opts.map((o,k)=>`<button class="opt pic" data-o="${o}"><span class="k">${k+1}</span><span>${wordLabel(o,c)}</span></button>`).join('')}</div>`;
   }else if(it.type==='toBase'){
     it.opts=it.opts||shuffle([it.w,...distract(it.w,it.pool)]);
     h=`<h2 class="q">What does this mean?</h2>${charRow(`<button class="spk" data-say="${esc(wd(it.w,c).t)}">🔊</button><div>${wordLabel(it.w,c)}</div>`)}<div class="opts list">${it.opts.map((o,k)=>`<button class="opt" data-o="${o}"><span class="k">${k+1}</span>${esc(wd(o,b).t)}</button>`).join('')}</div>`;
@@ -765,7 +765,7 @@ function renderItem(){
     setTimeout(()=>say(wd(it.w,c).t,c),300);
   }else if(it.type==='type'){
     const rn=LANGS[c].romName;
-    h=`<h2 class="q">Write this in ${LANGS[c].name}</h2>${charRow(`<span style="font-size:40px">${W[it.w][0]}</span><span>${esc(wd(it.w,b).t)}</span>`)}<textarea class="typebox" id="tin" placeholder="Type in ${LANGS[c].name}" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>${rn?`<div class="hint">Tip: you can type ${LANGS[c].name} characters or ${rn} (e.g. “${esc(wd(it.w,c).r)}” without accents).</div>`:'<div class="hint">Accents are optional.</div>'}`;
+    h=`<h2 class="q">Write this in ${LANGS[c].name}</h2>${charRow(`<span>${esc(wd(it.w,b).t)}</span>`)}<textarea class="typebox" id="tin" placeholder="Type in ${LANGS[c].name}" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>${rn?`<div class="hint">Tip: you can type ${LANGS[c].name} characters or ${rn} (e.g. “${esc(wd(it.w,c).r)}” without accents).</div>`:'<div class="hint">Accents are optional.</div>'}`;
   }else if(it.type==='match'){
     it.left=it.left||shuffle(it.words.slice());it.right=it.right||shuffle(it.words.slice());it.matched=new Set();it.sel=null;
     h=`<h2 class="q">Tap the matching pairs</h2><div class="match"><div class="col">${it.left.map(o=>`<button class="opt" data-m="L" data-o="${o}">${wordLabel(o,c)}</button>`).join('')}</div><div class="col">${it.right.map(o=>`<button class="opt" data-m="R" data-o="${o}">${esc(wd(o,b).t)}</button>`).join('')}</div></div>`;
