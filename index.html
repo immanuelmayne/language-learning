@@ -889,7 +889,7 @@ function finishLesson(){
   const btn=$('#lcheck');btn.className='btn primary';btn.textContent='Continue';btn.disabled=false;L.finished=true;
   sfx.win();confetti();
 }
-function closeLesson(){if(speechSynthesis)speechSynthesis.cancel();const done=L&&L.finished;L=null;if(done&&!isPro()){state.lessonsSinceAd=(state.lessonsSinceAd||0)+1;if(state.lessonsSinceAd>=2){state.lessonsSinceAd=0;save();setTimeout(()=>showAd(false),300);}else save();}$('#lesson').classList.add('hidden');document.body.style.overflow='';render();}
+function closeLesson(){if('speechSynthesis' in window)speechSynthesis.cancel();const done=L&&L.finished;L=null;if(done&&!isPro()){state.lessonsSinceAd=(state.lessonsSinceAd||0)+1;if(state.lessonsSinceAd>=2){state.lessonsSinceAd=0;save();setTimeout(()=>showAd(false),300);}else save();}$('#lesson').classList.add('hidden');document.body.style.overflow='';render();}
 function confetti(){const cols=['#7c5cff','#ffb020','#2ec27e','#3ab7ff','#ff5a8a'];for(let i=0;i<70;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'vw';d.style.background=pick(cols);d.style.animationDuration=(1.8+Math.random()*1.8)+'s';d.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4500);}}
 
 /* ================= ACCOUNTS ================= */
