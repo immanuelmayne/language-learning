@@ -260,6 +260,7 @@ main{padding:24px 28px 120px;max-width:640px;width:100%;margin:0 auto}
 .ad-banner{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#fff6db,#ffe9c2);border:2px solid #ffd88a;border-radius:20px;padding:12px 16px;margin:-10px 0 34px;position:relative;cursor:pointer}
 .ad-banner .ad-tag{position:absolute;top:8px;left:10px}.ad-bm{width:70px;flex-shrink:0;margin-top:10px}.ad-bt{flex:1}.ad-bt b{font-size:17px}.ad-bt p{color:var(--muted);font-weight:800;font-size:14px}
 @media (max-width:900px){.ad-banner .btn{display:none}}
+.del-link{margin-top:18px;color:var(--bad-d);font-weight:800;text-decoration:underline}.del-pw{border:2px solid var(--line);border-radius:14px;background:#faf8fe;padding:13px 14px;font-size:17px;font-family:inherit;font-weight:700;width:100%}
 .auth-or{display:flex;align-items:center;gap:10px;margin:16px 0 12px;color:var(--muted);font-weight:800}.auth-or::before,.auth-or::after{content:"";flex:1;height:2px;background:var(--line)}
 .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;z-index:200;animation:pop .2s}
 .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:60;pointer-events:none;animation:fall linear forwards;border-radius:2px}
@@ -407,7 +408,11 @@ const KEY='language-learning-v1';
 const fresh=()=>({course:null,helper:'es',prog:{},xp:0,gems:50,hearts:5,heartsDay:null,streak:0,lastDay:null,todayXp:0,today:null,goal:20,sound:true,learned:{},learnedS:{}});
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}},set(v){try{localStorage.setItem(KEY,v);}catch(e){}},clear(){try{localStorage.removeItem(KEY);}catch(e){}}};
 let state=Object.assign(fresh(),store.get());
-function save(){store.set(JSON.stringify(state));if(typeof syncLater==='function'&&typeof session!=='undefined')syncLater();}
+function save(){
+  const now=JSON.stringify(state);let was=null;try{was=localStorage.getItem(KEY);}catch(e){}
+  store.set(now);
+  if(now!==was&&typeof syncLater==='function'&&typeof session!=='undefined'){markUnsynced();syncLater();}
+}
 const C=()=>state.course;
 const B=()=>state.course==='en'?state.helper:'en';
 const guide=()=>LANGS[C()].guide;
@@ -888,7 +893,8 @@ function closeLesson(){if(speechSynthesis)speechSynthesis.cancel();const done=L&
 function confetti(){const cols=['#7c5cff','#ffb020','#2ec27e','#3ab7ff','#ff5a8a'];for(let i=0;i<70;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'vw';d.style.background=pick(cols);d.style.animationDuration=(1.8+Math.random()*1.8)+'s';d.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4500);}}
 
 /* ================= ACCOUNTS ================= */
-// With the server online, accounts live on the server (progress syncs across devices).
+// With the server online, new accounts live on the server (progress syncs across devices).
+// Accounts made on this device before that keep working, and move to the server at the next sign in.
 // Until then, accounts are kept on this device only (passwords stored hashed, never as plain text).
 var session=null;try{session=JSON.parse(localStorage.getItem('ll-session')||'null');}catch(e){}
 let authTab='login',authErr='',authBusy=false;
@@ -898,46 +904,135 @@ async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 const localAcc={get(){try{return JSON.parse(localStorage.getItem('ll-accounts')||'{}');}catch(e){return {};}},set(a){try{localStorage.setItem('ll-accounts',JSON.stringify(a));}catch(e){}}};
 async function api(path,body,token){
   const r=await fetch(SERVER_URL+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:body?JSON.stringify(body):undefined});
-  const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'Something went wrong');e.status=r.status;throw e;}return d;
+  const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'Something went wrong');e.status=r.status;e.data=d;throw e;}return d;
+}
+// Combines progress from two devices, so nothing learned on either one is lost.
+// The newest reset wins; otherwise lessons and words are added together and the higher scores are kept.
+function mergeState(a,b){
+  a=a||{};b=b||{};
+  if((a.resetAt||0)!==(b.resetAt||0))return Object.assign(fresh(),(a.resetAt||0)>(b.resetAt||0)?a:b);
+  const m=Object.assign(fresh(),b,a),max=k=>Math.max(a[k]||0,b[k]||0);
+  m.prog={};m.learned={};m.learnedS={};
+  for(const s of [b,a]){
+    for(const k in s.prog||{})m.prog[k]={done:Object.assign({},(m.prog[k]||{}).done,s.prog[k].done)};
+    for(const f of ['learned','learnedS'])for(const k in s[f]||{})m[f][k]=[...new Set([...(m[f][k]||[]),...s[f][k]])];
+  }
+  m.xp=max('xp');
+  // Gems can go down too: trust the side with more XP, or the lower number when they are level.
+  const ga=a.gems==null?50:a.gems,gb=b.gems==null?50:b.gems,xa=a.xp||0,xb=b.xp||0;m.gems=xa===xb?Math.min(ga,gb):xa>xb?ga:gb;
+  const last=(a.lastDay||'')===(b.lastDay||'')?null:(a.lastDay||'')>(b.lastDay||'')?a:b;
+  m.lastDay=(last||a).lastDay||null;m.streak=last?last.streak||0:max('streak');
+  if((a.today||'')===(b.today||''))m.todayXp=max('todayXp');else{const n=(a.today||'')>(b.today||'')?a:b;m.today=n.today;m.todayXp=n.todayXp||0;}
+  if(a.heartsDay&&a.heartsDay===b.heartsDay)m.hearts=Math.min(a.hearts,b.hearts);else{const n=(a.heartsDay||'')>(b.heartsDay||'')?a:b;m.heartsDay=n.heartsDay||null;m.hearts=n.hearts==null?MAXH:n.hearts;}
+  const pa=a.plan,pb=b.plan;if(pa||pb)m.plan=!pb||(pa&&pa.until>=pb.until)?pa:pb;
+  return m;
 }
 const USER_RE=/^[a-zA-Z0-9_.-]{3,20}$/;
+const keepSession=()=>{try{localStorage.setItem('ll-session',JSON.stringify(session));}catch(e){}};
+// Remembers whose progress still has to reach the server, even after closing the page.
+function markUnsynced(){if(session&&session.token!=='local')try{localStorage.setItem('ll-unsynced',session.username);}catch(e){}}
+function unsyncedFor(name){try{return (localStorage.getItem('ll-unsynced')||'').toLowerCase()===String(name).toLowerCase();}catch(e){return false;}}
+function clearUnsynced(){try{localStorage.removeItem('ll-unsynced');}catch(e){}}
+async function localLogin(username,password){
+  const u=localAcc.get()[username.toLowerCase()];
+  if(!u||await sha(u.salt+':'+password)!==u.hash)return null;
+  return {token:'local',user:{username:u.username,name:u.name,progress:u.progress}};
+}
 const Auth={
   async signup(name,username,password){
     if(!USER_RE.test(username))throw new Error('Username must be 3–20 letters, numbers, _ . or -');
-    if(password.length<6)throw new Error('Password must be at least 6 characters');
-    if(online())return api('/api/signup',{name,username,password,progress:state});
+    if(password.length<8)throw new Error('Password must be at least 8 characters');
+    if(online())return api('/api/signup',{username,password,progress:state});
     const a=localAcc.get(),k=username.toLowerCase();if(a[k])throw new Error('That username is taken');
     const salt=crypto.getRandomValues(new Uint32Array(4)).join('-');
     a[k]={username,name:name||username,salt,hash:await sha(salt+':'+password),progress:state};localAcc.set(a);
     return {token:'local',user:{username,name:name||username,progress:null}};
   },
   async login(username,password){
-    if(online())return api('/api/login',{username,password});
-    const u=localAcc.get()[username.toLowerCase()];
-    if(!u||await sha(u.salt+':'+password)!==u.hash)throw new Error('Wrong username or password');
-    return {token:'local',user:{username:u.username,name:u.name,progress:u.progress}};
+    if(online()){
+      try{return await api('/api/login',{username,password});}
+      catch(err){
+        const old=await localLogin(username,password);if(!old)throw err;
+        // An account made on this device earlier: move it to the server if we can, or keep using it here.
+        try{return await api('/api/signup',{username:old.user.username,password,progress:old.user.progress||fresh()});}catch(e){return old;}
+      }
+    }
+    const u=await localLogin(username,password);if(!u)throw new Error('Wrong username or password');return u;
   },
+  // Sends progress. If another device saved something newer, combines the two and sends that.
   async push(){
     if(!session)return;
-    if(session.token==='local'){const a=localAcc.get(),k=session.username.toLowerCase();if(a[k]){a[k].progress=state;localAcc.set(a);}return;}
-    if(online())await api('/api/progress',{progress:state},session.token);
+    const who=session;
+    if(who.token==='local'){const a=localAcc.get(),k=who.username.toLowerCase();if(a[k]){a[k].progress=state;localAcc.set(a);}return;}
+    if(!online())return;
+    for(let i=0;i<4;i++){
+      const sent=JSON.stringify(state);
+      try{
+        const d=await api('/api/progress',{progress:state,rev:who.rev||0},who.token);
+        who.rev=d.rev;if(session!==who)return;
+        keepSession();if(JSON.stringify(state)===sent)clearUnsynced();return;
+      }catch(err){
+        if(session!==who)return;
+        if(err.status===401){sessionEnded();return;}
+        if(err.status!==409||!err.data||!err.data.user)throw err;
+        state=mergeState(state,err.data.user.progress);who.rev=err.data.user.rev;keepSession();store.set(JSON.stringify(state));if(!L)render();
+      }
+    }
+  },
+  // Fetches newer progress saved by another device.
+  async pull(){
+    if(!session||session.token==='local'||!online()||L)return; // never swap progress in the middle of a lesson
+    const who=session;let d;
+    try{d=await api('/api/me',null,who.token);}catch(err){if(err.status===401&&session===who)sessionEnded();return;}
+    if(L)return;
+    if(session!==who||d.user.rev===who.rev)return unsyncedFor(who.username)?Auth.push():undefined;
+    const waiting=unsyncedFor(who.username);
+    state=waiting?mergeState(state,d.user.progress):Object.assign(fresh(),d.user.progress);
+    who.rev=d.user.rev;keepSession();store.set(JSON.stringify(state));if(!L)render();
+    if(waiting)return Auth.push();
+  },
+  async remove(password){
+    if(session.token==='local'){
+      if(!await localLogin(session.username,password))throw new Error('Wrong password');
+      const a=localAcc.get();delete a[session.username.toLowerCase()];localAcc.set(a);return;
+    }
+    await api('/api/delete',{password},session.token);
+    // Also remove an older copy of the same account kept on this device.
+    if(await localLogin(session.username,password)){const a=localAcc.get();delete a[session.username.toLowerCase()];localAcc.set(a);}
   },
 };
-let syncT=null;
-function syncLater(){if(!session)return;clearTimeout(syncT);syncT=setTimeout(()=>Auth.push().catch(()=>{}),1200);}
+// The sign-in ran out. Keep everything on this device; it is added back after signing in again.
+function sessionEnded(){session=null;try{localStorage.removeItem('ll-session');}catch(e){}toast('Please sign in again to keep saving your progress.');if(!L)render();}
+let syncT=null,syncQ=Promise.resolve();
+function syncLater(){if(!session)return;clearTimeout(syncT);syncT=setTimeout(()=>{syncQ=syncQ.then(()=>Auth.push()).catch(()=>{});},1200);}
 function startSession(res,isNew){
-  session={token:res.token,username:res.user.username,name:res.user.name};
-  try{localStorage.setItem('ll-session',JSON.stringify(session));}catch(e){}
+  const waiting=!isNew&&res.token!=='local'&&unsyncedFor(res.user.username);
+  session={token:res.token,username:res.user.username,name:res.user.name||res.user.username,rev:res.user.rev};keepSession();
   // Logging in loads the account's saved progress; signing up keeps the progress you already made.
-  if(!isNew&&res.user.progress)state=Object.assign(fresh(),res.user.progress);
-  save();Auth.push().catch(()=>{});
+  if(!isNew&&res.user.progress)state=waiting?mergeState(state,res.user.progress):Object.assign(fresh(),res.user.progress);
+  save();markUnsynced();syncLater();
   track(isNew?'signed up':'logged in');
 }
-function logout(){
-  if(session&&session.token!=='local'&&online())api('/api/logout',{},session.token).catch(()=>{});
-  Auth.push().catch(()=>{});track('logged out');
+async function logout(){
+  // Save first, so the last few answers are not lost.
+  clearTimeout(syncT);
+  const who=session,server=who&&who.token!=='local'&&online();
+  try{await syncQ;await Auth.push();}catch(e){if(server&&!confirm("Your latest progress couldn't be saved because the server can't be reached. Log out anyway and lose it?"))return;}
+  if(server)api('/api/logout',{},who.token).catch(()=>{});
+  track('logged out');clearUnsynced();
+  signOutHere();toast('You are logged out. See you soon! 👋');
+}
+function signOutHere(){
   session=null;try{localStorage.removeItem('ll-session');localStorage.removeItem('ll-guest');}catch(e){}authTab='login';authErr='';
-  state=fresh();save();page='learn';render();toast('You are logged out. See you soon! 👋');
+  state=fresh();save();page='learn';render();
+}
+function deleteModal(){
+  modal(`<h2>Delete your account?</h2><p class="muted" style="font-weight:700;margin:8px 0 16px">This deletes @${esc(session.username)} and all its progress for good. It can't be undone.</p>
+  <form id="delForm" style="display:flex;flex-direction:column;gap:12px"><input type="password" id="delPw" class="del-pw" placeholder="Type your password" aria-label="Password" autocomplete="current-password" required>
+  <p class="auth-err" id="delErr"></p><button class="btn badb" id="delBtn">Delete my account</button><button type="button" class="btn ghost" data-act="close">Keep my account</button></form>`);
+  $('#delForm').onsubmit=async e=>{e.preventDefault();const b=$('#delBtn');b.disabled=true;$('#delErr').textContent='';
+    try{clearTimeout(syncT);await syncQ;await Auth.remove($('#delPw').value);clearUnsynced();closeModal();signOutHere();toast('Your account was deleted.');}
+    catch(err){b.disabled=false;$('#delErr').textContent=err.message==='Failed to fetch'||err.message==='Load failed'?"Can't reach the server — check your internet.":err.message;}};
 }
 async function submitAuth(e){
   e.preventDefault();if(authBusy)return;
@@ -954,7 +1049,7 @@ async function submitAuth(e){
     }
     authBusy=false;page='learn';renderLearn.scrolled=0;render();
     if(!state.course)courseModal(true);
-  }catch(err){authBusy=false;authErr=err.message==='Failed to fetch'?"Can't reach the server — check your internet.":err.message;renderAuthMsg();sfx.bad();}
+  }catch(err){authBusy=false;authErr=err.message==='Failed to fetch'||err.message==='Load failed'?"Can't reach the server — check your internet.":err.message;renderAuthMsg();sfx.bad();}
 }
 function renderAuthMsg(){const m=$('#authMsg');if(m)m.textContent=authErr;const b=$('#authBtn');if(b){b.disabled=authBusy;b.textContent=authBusy?'Please wait…':(authTab==='signup'?'Create account':'Sign in');}}
 function renderAccount(){
@@ -963,7 +1058,8 @@ function renderAccount(){
       <h1>Hi, ${esc(session.name)}!</h1><p class="muted" style="font-weight:800">@${esc(session.username)}</p>
       <p class="auth-note">${session.token==='local'?'💾 Your progress is saved on this device.':'☁️ Your progress is saved to your account — log in on any device.'}</p>
       <div class="pstats"><div class="pstat"><span>⚡</span><div><b>${state.xp}</b><small>Total XP</small></div></div><div class="pstat"><span>🔥</span><div><b>${state.streak}</b><small>Day streak</small></div></div></div>
-      <button class="btn ghost" style="width:100%" data-act="logout">Log out</button></div>`;
+      <button class="btn ghost" style="width:100%" data-act="logout">Log out</button>
+      <button class="del-link" data-act="delaccount">Delete my account</button></div>`;
     return;
   }
   const up=authTab==='signup';
@@ -972,10 +1068,10 @@ function renderAccount(){
     <p class="muted" style="font-weight:800;margin-bottom:14px">${up?'Save your progress, streak and XP.':'Welcome back! Sign in to continue where you left off.'}</p>
     <div class="auth-tabs"><button class="${up?'on':''}" data-auth="signup">Sign up</button><button class="${up?'':'on'}" data-auth="login">Sign in</button></div>
     <form id="authForm" autocomplete="on">
-      ${up?'<label>Name<input name="name" maxlength="40" placeholder="What should we call you?" autocomplete="nickname"></label>':''}
-      <label>Username<input name="username" required maxlength="20" placeholder="e.g. word_wizard" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
-      <label>Password<input name="password" type="password" required minlength="6" placeholder="At least 6 characters" autocomplete="${up?'new-password':'current-password'}"></label>
-      ${up?'<label>Confirm password<input name="password2" type="password" required minlength="6" placeholder="Type it again" autocomplete="new-password"></label>':''}
+      ${up&&!online()?'<label>Name<input name="name" maxlength="40" placeholder="What should we call you?" autocomplete="nickname"></label>':''}
+      <label>Username${up?' <small>Pick a fun one, not your real name</small>':''}<input name="username" required maxlength="20" placeholder="e.g. word_wizard" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+      <label>Password<input name="password" type="password" required minlength="${up?8:1}" placeholder="${up?'At least 8 characters':'Your password'}" autocomplete="${up?'new-password':'current-password'}"></label>
+      ${up?'<label>Confirm password<input name="password2" type="password" required minlength="8" placeholder="Type it again" autocomplete="new-password"></label>':''}
       <p class="auth-err" id="authMsg"></p>
       <button class="btn primary" id="authBtn" style="width:100%">${up?'Create account':'Sign in'}</button>
     </form>
@@ -1006,6 +1102,7 @@ document.addEventListener('click',e=>{
     case 'course':courseModal(false);return;
     case 'gosignup':case 'gologin':closeModal();authTab=ds.act==='gosignup'?'signup':'login';authErr='';page='account';render();window.scrollTo(0,0);return;
     case 'logout':logout();return;
+    case 'delaccount':deleteModal();return;
     case 'guest':try{localStorage.setItem('ll-guest','1');}catch(e){}track('continued as guest');page='learn';renderLearn.scrolled=0;render();window.scrollTo(0,0);return;
     case 'sound':state.sound=!state.sound;save();render();return;
     case 'hello':say(wd(0,C()).t,C());return;
@@ -1019,7 +1116,7 @@ document.addEventListener('click',e=>{
     case 'buy':{const k=ds.plan;track('clicked buy',k);if(PAY_LINKS[k]){location.href=PAY_LINKS[k];}else{toast('Payments are not set up yet — check back soon!');}return;}
     case 'quitnow':closeModal();closeLesson();return;
     case 'close':closeModal();render();return;
-    case 'reset':if(confirm('Reset ALL progress, XP and gems? This cannot be undone.')){store.clear();state=fresh();render();}return;
+    case 'reset':if(confirm('Reset ALL progress, XP and gems? This cannot be undone.')){state=Object.assign(fresh(),{resetAt:Date.now()});save();render();}return;
   }
   // lesson interactions
   if(!L||L.checked&&!t.id)return;
@@ -1055,16 +1152,19 @@ document.addEventListener('keydown',e=>{
   const it=L.queue[L.pos];
   if(!L.checked&&it&&['toBase','listen','pick'].includes(it.type)&&/^[1-4]$/.test(e.key)){const o=document.querySelectorAll('#lbody .opt')[+e.key-1];if(o)o.click();}
 });
-// ===== VISITOR TRACKING (our own server; stores no names or IP addresses) =====
+// ===== VISITOR TRACKING (our own server; stores no usernames, IP addresses or cities) =====
 const SERVER_URL=location.hostname==='localhost'?'http://localhost:8787':'';
 function track(event,detail){
   if(!SERVER_URL)return;
   try{let vid=localStorage.getItem('ll-vid');if(!vid){vid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('ll-vid',vid);}
     fetch(SERVER_URL+'/hit',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({vid,user:session?session.username:'',event,detail,page:location.pathname,ref:document.referrer||'',lang:navigator.language,course:state.course?LANGS[state.course].name:''})}).catch(()=>{});
+      body:JSON.stringify({vid,event,detail,page:location.pathname,ref:document.referrer||'',lang:navigator.language,course:state.course?LANGS[state.course].name:''})}).catch(()=>{});
   }catch(e){}
 }
 track('visit');
+// Pick up progress from other devices when the page opens or comes back into view.
+const catchUp=()=>{syncQ=syncQ.then(()=>Auth.pull()).catch(()=>{});};
+catchUp();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')catchUp();});
 // Returning from a completed Pro payment unlocks Pro on this device.
 (()=>{const q=new URLSearchParams(location.search),k=q.get('plan')||'';if(q.get('unlock')===UNLOCK_CODE&&PAY_LINKS[k]!==undefined){const [t,d]=k.split('-');grantPlan(t,d);history.replaceState(null,'',location.pathname);setTimeout(()=>{toast(`${PLANS[t].icon} Welcome to ${PLANS[t].name}! Infinity hearts unlocked.`);confetti();sfx.win();},400);}})();
 setInterval(()=>{if(!L&&state.course){const h=state.hearts;tickHearts();if(h!==state.hearts)render();}},30000);
