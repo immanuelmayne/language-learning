@@ -1,9 +1,7 @@
 name: iOS app
 
+# Runs only when asked (Actions tab > iOS app > Run workflow): Mac build minutes are limited on private repos.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:
