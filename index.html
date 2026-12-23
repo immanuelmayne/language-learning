@@ -872,7 +872,7 @@ function finishLesson(){
   const btn=$('#lcheck');btn.className='btn primary';btn.textContent='Continue';btn.disabled=false;L.finished=true;
   sfx.win();confetti();
 }
-function closeLesson(){if(speechSynthesis)speechSynthesis.cancel();const done=L&&L.finished;L=null;if(done&&!isPro()){state.lessonsSinceAd=(state.lessonsSinceAd||0)+1;if(state.lessonsSinceAd>=2){state.lessonsSinceAd=0;save();setTimeout(()=>showAd(false),300);}else save();}$('#lesson').classList.add('hidden');document.body.style.overflow='';render();}
+function closeLesson(){if('speechSynthesis' in window)speechSynthesis.cancel();const done=L&&L.finished;L=null;if(done&&!isPro()){state.lessonsSinceAd=(state.lessonsSinceAd||0)+1;if(state.lessonsSinceAd>=2){state.lessonsSinceAd=0;save();setTimeout(()=>showAd(false),300);}else save();}$('#lesson').classList.add('hidden');document.body.style.overflow='';render();}
 function confetti(){const cols=['#7c5cff','#ffb020','#2ec27e','#3ab7ff','#ff5a8a'];for(let i=0;i<70;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'vw';d.style.background=pick(cols);d.style.animationDuration=(1.8+Math.random()*1.8)+'s';d.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4500);}}
 
 /* ================= ACCOUNTS ================= */
@@ -1043,7 +1043,7 @@ document.addEventListener('keydown',e=>{
   if(!L.checked&&it&&['toBase','listen','pick'].includes(it.type)&&/^[1-4]$/.test(e.key)){const o=document.querySelectorAll('#lbody .opt')[+e.key-1];if(o)o.click();}
 });
 // ===== VISITOR TRACKING (our own server; stores no names or IP addresses) =====
-const SERVER_URL=location.hostname==='localhost'?'http://localhost:8787':'';
+const SERVER_URL=location.hostname==='localhost'&&!window.Capacitor?'http://localhost:8787':'';
 function track(event,detail){
   if(!SERVER_URL)return;
   try{let vid=localStorage.getItem('ll-vid');if(!vid){vid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('ll-vid',vid);}
