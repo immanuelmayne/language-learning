@@ -404,9 +404,9 @@ const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d
 
 /* ================= STATE ================= */
 const KEY='language-learning-v1';
-const DEF={course:null,helper:'es',prog:{},xp:0,gems:50,hearts:5,heartsDay:null,streak:0,lastDay:null,todayXp:0,today:null,goal:20,sound:true,learned:{}};
+const fresh=()=>({course:null,helper:'es',prog:{},xp:0,gems:50,hearts:5,heartsDay:null,streak:0,lastDay:null,todayXp:0,today:null,goal:20,sound:true,learned:{},learnedS:{}});
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}},set(v){try{localStorage.setItem(KEY,v);}catch(e){}},clear(){try{localStorage.removeItem(KEY);}catch(e){}}};
-let state=Object.assign({},DEF,store.get());
+let state=Object.assign(fresh(),store.get());
 function save(){store.set(JSON.stringify(state));if(typeof syncLater==='function'&&typeof session!=='undefined')syncLater();}
 const C=()=>state.course;
 const B=()=>state.course==='en'?state.helper:'en';
@@ -414,6 +414,7 @@ const guide=()=>LANGS[C()].guide;
 const pkey=()=>C()==='en'?'en-'+state.helper:C();
 function prog(){return state.prog[pkey()]||(state.prog[pkey()]={done:{}});}
 function learnedSet(){return state.learned[pkey()]||(state.learned[pkey()]=[]);}
+function learnedSents(){const a=state.learnedS||(state.learnedS={});return a[pkey()]||(a[pkey()]=[]);}
 const NODES=[];UNITS.forEach((u,ui)=>{for(let l=0;l<5;l++)NODES.push(ui+'-'+l);});
 function curIndex(){const d=prog().done;const i=NODES.findIndex(k=>!d[k]);return i<0?NODES.length:i;}
 const MAXH=5,REFILL=30;
@@ -547,7 +548,7 @@ const LOGO=`<svg viewBox="0 0 40 40"><rect x="2" y="4" width="28" height="22" rx
 /* ================= SHELL ================= */
 let page='learn';
 const NAV=[['learn','🏠','Learn'],['words','📖','Words'],['chars','🐾','Characters'],['profile','👤','Profile'],['pro','⭐','Pro'],['account','🔐','Sign in']];
-function navHTML(){return NAV.map(([k,i,t])=>k==='account'&&session?[k,'😊',session.name]:[k,i,t]).map(([k,i,t])=>`<button class="nav-btn ${page===k?'on':''}" data-nav="${k}"><span>${i}</span><b>${t}</b></button>`).join('');}
+function navHTML(){return NAV.map(([k,i,t])=>k==='account'&&session?[k,'😊',session.name]:[k,i,t]).map(([k,i,t])=>`<button class="nav-btn ${page===k?'on':''}" data-nav="${k}"><span>${i}</span><b>${esc(t)}</b></button>`).join('');}
 function statsHTML(){
   tickHearts();
   return `<button class="flagbtn" data-act="course" title="Change course">${flag(C(),32)}</button>
@@ -724,14 +725,15 @@ function buildLesson(u,l){
 }
 function startLesson(u,l){
   tickHearts();if(!isPro()&&state.hearts<=0){outOfHearts(false);return;}
-  const raw=buildLesson(u,l),known=new Set(learnedSet()),items=[];
-  // Before a word is quizzed for the first time, show a card that teaches it.
+  const raw=buildLesson(u,l),known=new Set(learnedSet()),knownS=new Set(learnedSents()),items=[];
+  // Before a word or sentence is quizzed for the first time, show a card that teaches it.
   raw.forEach(it=>{
     const ws=it.w!=null?[it.w]:(it.words||[]);
     ws.forEach(w=>{if(!known.has(w)){known.add(w);items.push({type:'learn',w});}});
+    if(it.s!=null&&!knownS.has(it.s)){knownS.add(it.s);items.push({type:'learn',s:it.s});}
     items.push(it);
   });
-  L={u,l,queue:items,pos:0,total:items.length,correct:0,mistakes:0,start:Date.now(),seen:new Set(),learned:new Set()};
+  L={u,l,queue:items,pos:0,total:items.length,correct:0,mistakes:0,start:Date.now(),seen:new Set(),learned:new Set(),learnedS:new Set()};
   $('#lesson').classList.remove('hidden');document.body.style.overflow='hidden';
   renderItem();
 }
@@ -745,7 +747,15 @@ function renderItem(){
   const foot=$('#lfoot');foot.className='lfoot';$('#fb').innerHTML='';
   const btn=$('#lcheck');btn.textContent='Check';btn.disabled=true;btn.className='btn primary';
   let h='';
-  if(it.type==='learn'){
+  if(it.type==='learn'&&it.s!=null){
+    const s=joinT(st(it.s,c),c);L.learnedS.add(it.s);
+    h=`<div class="tagnew">✨ NEW SENTENCE</div><h2 class="q">Learn this sentence</h2>
+    <div class="speak-row"><div id="lchar">${mascot(guide(),'talk')}</div><div class="bubble">Listen, then say it out loud! 🗣️</div></div>
+    <div class="learn-card"><div class="lw" style="font-size:28px">${esc(s)}</div><div class="lm">means “${esc(joinT(st(it.s,b),b))}”</div>
+    <div class="listen-row" style="margin:16px 0 0"><button class="spk" data-say="${esc(s)}">🔊</button><button class="spk slow" style="width:44px;height:44px;font-size:20px;border-radius:12px" data-say="${esc(s)}" data-slow="1">🐢</button></div></div>`;
+    btn.textContent='Got it';btn.disabled=false;L.ans='learn';
+    setTimeout(()=>say(s,c),300);
+  }else if(it.type==='learn'){
     const w=wd(it.w,c);L.seen.add(it.w);L.learned.add(it.w);
     h=`<div class="tagnew">✨ NEW WORD</div><h2 class="q">Learn this word</h2>
     <div class="speak-row"><div id="lchar">${mascot(guide(),'talk')}</div><div class="bubble">Listen, then say it out loud! 🗣️</div></div>
@@ -802,6 +812,7 @@ function isCorrect(it){
     const w=wd(it.w,c),a=norm(L.ans);
     const alts=[w.t,w.r,w.t.replace(/ä/gi,'ae').replace(/ö/gi,'oe').replace(/ü/gi,'ue')].filter(Boolean).map(norm);
     if(c==='en'&&w.t==='goodbye')alts.push('bye');
+    if(c==='ja'){const long=x=>x.replace(/ou|oo/g,'o').replace(/uu/g,'u').replace(/ii/g,'i');return alts.map(long).includes(long(a));}
     return alts.includes(a);
   }
   if(it.type==='build'||it.type==='buildRev'){
@@ -855,11 +866,12 @@ function next(){
 }
 function finishLesson(){
   const {u,l}=L,perfect=L.mistakes===0,secs=Math.round((Date.now()-L.start)/1000);
-  const xp=(l===4?20:10)+(perfect?5:0),gems=perfect?10:5;
+  const xp=((l===4?20:10)+(perfect?5:0))*(isMax()?2:1),gems=perfect?10:5;
   const p=prog(),first=!p.done[u+'-'+l];p.done[u+'-'+l]=1;
-  if(isMax())xp*=2;state.xp+=xp;state.gems+=gems;checkDay();state.todayXp+=xp;
+  state.xp+=xp;state.gems+=gems;checkDay();state.todayXp+=xp;
   if(state.lastDay!==dayKey()){state.streak=state.lastDay===yesterday()?state.streak+1:1;state.lastDay=dayKey();}
   const ls=learnedSet();L.learned.forEach(w=>{if(!ls.includes(w))ls.push(w);});
+  const lss=learnedSents();L.learnedS.forEach(s=>{if(!lss.includes(s))lss.push(s);});
   save();
   track('finished lesson',`${UNITS[u].title} ${l===4?'review':'lesson '+(l+1)}`);
   $('#lbar').style.width='100%';
@@ -917,7 +929,7 @@ function startSession(res,isNew){
   session={token:res.token,username:res.user.username,name:res.user.name};
   try{localStorage.setItem('ll-session',JSON.stringify(session));}catch(e){}
   // Logging in loads the account's saved progress; signing up keeps the progress you already made.
-  if(!isNew&&res.user.progress)state=Object.assign({},DEF,res.user.progress);
+  if(!isNew&&res.user.progress)state=Object.assign(fresh(),res.user.progress);
   save();Auth.push().catch(()=>{});
   track(isNew?'signed up':'logged in');
 }
@@ -925,7 +937,7 @@ function logout(){
   if(session&&session.token!=='local'&&online())api('/api/logout',{},session.token).catch(()=>{});
   Auth.push().catch(()=>{});track('logged out');
   session=null;try{localStorage.removeItem('ll-session');localStorage.removeItem('ll-guest');}catch(e){}authTab='login';authErr='';
-  state=Object.assign({},DEF);save();page='learn';render();toast('You are logged out. See you soon! 👋');
+  state=fresh();save();page='learn';render();toast('You are logged out. See you soon! 👋');
 }
 async function submitAuth(e){
   e.preventDefault();if(authBusy)return;
@@ -1007,7 +1019,7 @@ document.addEventListener('click',e=>{
     case 'buy':{const k=ds.plan;track('clicked buy',k);if(PAY_LINKS[k]){location.href=PAY_LINKS[k];}else{toast('Payments are not set up yet — check back soon!');}return;}
     case 'quitnow':closeModal();closeLesson();return;
     case 'close':closeModal();render();return;
-    case 'reset':if(confirm('Reset ALL progress, XP and gems? This cannot be undone.')){store.clear();state=Object.assign({},DEF);render();}return;
+    case 'reset':if(confirm('Reset ALL progress, XP and gems? This cannot be undone.')){store.clear();state=fresh();render();}return;
   }
   // lesson interactions
   if(!L||L.checked&&!t.id)return;
@@ -1038,6 +1050,7 @@ $('#lcheck').onclick=()=>{if(!L)return;if(L.finished){closeLesson();return;}chec
 $('#lquit').onclick=()=>{if(L&&!L.finished&&!confirm('Quit this lesson? Your progress in it will be lost.'))return;closeLesson();};
 document.addEventListener('keydown',e=>{
   if(!L||$('#lesson').classList.contains('hidden')||!$('#modal').classList.contains('hidden'))return;
+  if(e.isComposing||e.keyCode===229)return;
   if(e.key==='Enter'){e.preventDefault();if(!$('#lcheck').disabled)$('#lcheck').click();return;}
   const it=L.queue[L.pos];
   if(!L.checked&&it&&['toBase','listen','pick'].includes(it.type)&&/^[1-4]$/.test(e.key)){const o=document.querySelectorAll('#lbody .opt')[+e.key-1];if(o)o.click();}
