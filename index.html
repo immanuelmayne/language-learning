@@ -1153,7 +1153,7 @@ document.addEventListener('keydown',e=>{
   if(!L.checked&&it&&['toBase','listen','pick'].includes(it.type)&&/^[1-4]$/.test(e.key)){const o=document.querySelectorAll('#lbody .opt')[+e.key-1];if(o)o.click();}
 });
 // ===== VISITOR TRACKING (our own server; stores no usernames, IP addresses or cities) =====
-const SERVER_URL=location.hostname==='localhost'&&!window.Capacitor?'http://localhost:8787':'https://language-learning-visitors.language-learning-server.workers.dev';
+const SERVER_URL=location.hostname==='localhost'&&!window.Capacitor?'http://localhost:8787':'https://language-learning-visitors.theacers.workers.dev';
 function track(event,detail){
   if(!SERVER_URL)return;
   try{let vid=localStorage.getItem('ll-vid');if(!vid){vid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('ll-vid',vid);}
