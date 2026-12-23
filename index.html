@@ -1059,7 +1059,7 @@ function renderAccount(){
       <p class="auth-note">${session.token==='local'?'💾 Your progress is saved on this device.':'☁️ Your progress is saved to your account — log in on any device.'}</p>
       <div class="pstats"><div class="pstat"><span>⚡</span><div><b>${state.xp}</b><small>Total XP</small></div></div><div class="pstat"><span>🔥</span><div><b>${state.streak}</b><small>Day streak</small></div></div></div>
       <button class="btn ghost" style="width:100%" data-act="logout">Log out</button>
-      <button class="del-link" data-act="delaccount">Delete my account</button></div>`;
+      <button class="del-link" data-act="delaccount">Delete my account</button><p class="auth-note"><a class="link" href="privacy.html">Privacy</a></p></div>`;
     return;
   }
   const up=authTab==='signup';
@@ -1077,7 +1077,7 @@ function renderAccount(){
     </form>
     <p class="auth-switch">${up?'Already have an account? <a data-auth="login">Sign in</a>':'New here? <a data-auth="signup">Create an account</a>'}</p>
     ${!session&&!isGuest()?'<div class="auth-or"><span>or</span></div><button class="btn ghost" style="width:100%" data-act="guest">Continue as guest</button><p class="auth-note">As a guest, your progress is only saved in this browser.</p>':''}
-    ${online()?'':'<p class="auth-note">💾 Accounts are saved on this device for now.</p>'}</div>`;
+    ${online()?'':'<p class="auth-note">💾 Accounts are saved on this device for now.</p>'}<p class="auth-note"><a class="link" href="privacy.html">Privacy</a></p></div>`;
   $('#authForm').onsubmit=submitAuth;renderAuthMsg();
 }
 
